@@ -1,4 +1,4 @@
-# SleepTalk
+# Sleepitalk
 
 iOS-App (iOS 26+), die nachts Reden, Schnarchen und Husten erkennt, kurze Clips speichert und morgens eine Zusammenfassung zeigt.
 
@@ -9,6 +9,6 @@ iOS-App (iOS 26+), die nachts Reden, Schnarchen und Husten erkennt, kurze Clips 
 - Alles bleibt lokal auf dem iPhone.
 
 ## Bauen
-`SleepTalk.xcodeproj` in Xcode öffnen, unter *Signing & Capabilities* dein Team wählen, auf dem iPhone starten.
+`Sleepitalk.xcodeproj` in Xcode öffnen, unter *Signing & Capabilities* dein Team wählen, auf dem iPhone starten.
 
 Debug: Startargument `-demoNight` (oder Zauberstab-Button) erzeugt eine Demo-Nacht.

@@ -2,7 +2,7 @@ import SwiftUI
 import SwiftData
 
 @main
-struct SleepTalkApp: App {
+struct SleepitalkApp: App {
     @State private var recorder = RecordingController()
 
     var body: some Scene {

@@ -38,7 +38,7 @@ final class SoundDetector: NSObject, SNResultsObserving, @unchecked Sendable {
     var onStatus: (@MainActor (_ level: Float, _ live: EventKind?) -> Void)?
 
     private let engine = AVAudioEngine()
-    private let queue = DispatchQueue(label: "de.sleeptalk.analysis", qos: .userInitiated)
+    private let queue = DispatchQueue(label: "de.sleepitalk.analysis", qos: .userInitiated)
     private var analyzer: SNAudioStreamAnalyzer?
     private var format: AVAudioFormat?
     private var framePosition: AVAudioFramePosition = 0

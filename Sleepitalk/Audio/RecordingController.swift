@@ -21,7 +21,7 @@ final class RecordingController {
     func start(delayMinutes: Int, sensitivity: Sensitivity, context: ModelContext) async {
         guard phase == .idle else { return }
         guard await AVAudioApplication.requestRecordPermission() else {
-            errorMessage = "Ohne Mikrofonzugriff kann SleepTalk nichts aufzeichnen. Bitte in den Einstellungen erlauben."
+            errorMessage = "Ohne Mikrofonzugriff kann Sleepitalk nichts aufzeichnen. Bitte in den Einstellungen erlauben."
             return
         }
 
