@@ -7,12 +7,12 @@
 	objects = {
 
 /* Begin PBXFileReference section */
-		AA0000000000000000000001 /* Sleepitalk.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Sleepitalk.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		AA0000000000000000000010 /* Sleepitalk-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "Sleepitalk-Info.plist"; sourceTree = "<group>"; };
+		AA0000000000000000000001 /* SleepiTalk.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SleepiTalk.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		AA0000000000000000000010 /* SleepiTalk-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "SleepiTalk-Info.plist"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		AA0000000000000000000002 /* Sleepitalk */ = {isa = PBXFileSystemSynchronizedRootGroup; path = Sleepitalk; sourceTree = "<group>"; };
+		AA0000000000000000000002 /* SleepiTalk */ = {isa = PBXFileSystemSynchronizedRootGroup; path = SleepiTalk; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -29,8 +29,8 @@
 		AA0000000000000000000004 = {
 			isa = PBXGroup;
 			children = (
-				AA0000000000000000000010 /* Sleepitalk-Info.plist */,
-				AA0000000000000000000002 /* Sleepitalk */,
+				AA0000000000000000000010 /* SleepiTalk-Info.plist */,
+				AA0000000000000000000002 /* SleepiTalk */,
 				AA0000000000000000000005 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -38,7 +38,7 @@
 		AA0000000000000000000005 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				AA0000000000000000000001 /* Sleepitalk.app */,
+				AA0000000000000000000001 /* SleepiTalk.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -46,9 +46,9 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		AA0000000000000000000006 /* Sleepitalk */ = {
+		AA0000000000000000000006 /* SleepiTalk */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = AA0000000000000000000007 /* Build configuration list for PBXNativeTarget "Sleepitalk" */;
+			buildConfigurationList = AA0000000000000000000007 /* Build configuration list for PBXNativeTarget "SleepiTalk" */;
 			buildPhases = (
 				AA0000000000000000000008 /* Sources */,
 				AA0000000000000000000003 /* Frameworks */,
@@ -59,11 +59,11 @@
 			dependencies = (
 			);
 			fileSystemSynchronizedGroups = (
-				AA0000000000000000000002 /* Sleepitalk */,
+				AA0000000000000000000002 /* SleepiTalk */,
 			);
-			name = Sleepitalk;
-			productName = Sleepitalk;
-			productReference = AA0000000000000000000001 /* Sleepitalk.app */;
+			name = SleepiTalk;
+			productName = SleepiTalk;
+			productReference = AA0000000000000000000001 /* SleepiTalk.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
@@ -81,7 +81,7 @@
 					};
 				};
 			};
-			buildConfigurationList = AA000000000000000000000B /* Build configuration list for PBXProject "Sleepitalk" */;
+			buildConfigurationList = AA000000000000000000000B /* Build configuration list for PBXProject "SleepiTalk" */;
 			developmentRegion = de;
 			hasScannedForEncodings = 0;
 			knownRegions = (
@@ -95,7 +95,7 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				AA0000000000000000000006 /* Sleepitalk */,
+				AA0000000000000000000006 /* SleepiTalk */,
 			);
 		};
 /* End PBXProject section */
@@ -169,14 +169,15 @@
 		AA000000000000000000000E /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = "Sleepitalk-Info.plist";
-				INFOPLIST_KEY_CFBundleDisplayName = Sleepitalk;
-				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Sleepitalk hört nachts mit, um Reden, Schnarchen und Husten zu erkennen. Alles bleibt auf deinem iPhone.";
-				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Sleepitalk wandelt Gesprochenes aus deinen Schlaf-Clips direkt auf dem Gerät in Text um.";
+				INFOPLIST_FILE = "SleepiTalk-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = SleepiTalk;
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "SleepiTalk hört nachts mit, um Reden, Schnarchen und Husten zu erkennen. Alles bleibt auf deinem iPhone.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "SleepiTalk wandelt Gesprochenes aus deinen Schlaf-Clips direkt auf dem Gerät in Text um.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
@@ -185,7 +186,7 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = de.sleepitalk.Sleepitalk;
+				PRODUCT_BUNDLE_IDENTIFIER = de.sleepitalk.SleepiTalk;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -197,14 +198,15 @@
 		AA000000000000000000000F /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = "Sleepitalk-Info.plist";
-				INFOPLIST_KEY_CFBundleDisplayName = Sleepitalk;
-				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Sleepitalk hört nachts mit, um Reden, Schnarchen und Husten zu erkennen. Alles bleibt auf deinem iPhone.";
-				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Sleepitalk wandelt Gesprochenes aus deinen Schlaf-Clips direkt auf dem Gerät in Text um.";
+				INFOPLIST_FILE = "SleepiTalk-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = SleepiTalk;
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "SleepiTalk hört nachts mit, um Reden, Schnarchen und Husten zu erkennen. Alles bleibt auf deinem iPhone.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "SleepiTalk wandelt Gesprochenes aus deinen Schlaf-Clips direkt auf dem Gerät in Text um.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
@@ -213,7 +215,7 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = de.sleepitalk.Sleepitalk;
+				PRODUCT_BUNDLE_IDENTIFIER = de.sleepitalk.SleepiTalk;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -225,7 +227,7 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		AA0000000000000000000007 /* Build configuration list for PBXNativeTarget "Sleepitalk" */ = {
+		AA0000000000000000000007 /* Build configuration list for PBXNativeTarget "SleepiTalk" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				AA000000000000000000000E /* Debug */,
@@ -234,7 +236,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		AA000000000000000000000B /* Build configuration list for PBXProject "Sleepitalk" */ = {
+		AA000000000000000000000B /* Build configuration list for PBXProject "SleepiTalk" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				AA000000000000000000000C /* Debug */,

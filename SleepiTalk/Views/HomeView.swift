@@ -30,7 +30,7 @@ struct HomeView: View {
             }
             .scrollContentBackground(.hidden)
             .background(NightBackground())
-            .navigationTitle("Sleepitalk")
+            .navigationTitle("SleepiTalk")
             .navigationDestination(for: Night.self) { NightDetailView(night: $0) }
             #if DEBUG
             .toolbar {
