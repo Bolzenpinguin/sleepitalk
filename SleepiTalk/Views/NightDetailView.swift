@@ -38,7 +38,8 @@ struct NightDetailView: View {
                 .padding()
             }
         }
-        .background(NightBackground())
+        .background(StarryBackground())
+        .toolbarBackground(.hidden, for: .navigationBar)
         .navigationTitle(night.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -60,7 +61,7 @@ struct NightDetailView: View {
                 .font(.largeTitle.bold())
             Text("\(Fmt.duration(night.listenedDuration)) aufgezeichnet"
                  + (night.delayMinutes > 0 ? " · \(night.delayMinutes) min Einschlafzeit" : ""))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.secondaryText)
         }
     }
 
@@ -72,7 +73,7 @@ struct NightDetailView: View {
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(night.summaryByAI ? AnyShapeStyle(.linearGradient(
                         colors: [.orange, .pink, .purple, .cyan], startPoint: .leading, endPoint: .trailing))
-                        : AnyShapeStyle(.secondary))
+                        : AnyShapeStyle(Theme.accent))
                 Spacer()
                 if reanalyzing { ProgressView() }
             }
@@ -82,7 +83,7 @@ struct NightDetailView: View {
         }
         .padding()
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 20))
+        .themeCard()
     }
 
     private var statTiles: some View {
@@ -97,7 +98,7 @@ struct NightDetailView: View {
 
     private func timelineCard(proxy: ScrollViewProxy) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Verlauf").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+            Text("Verlauf der Nacht").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.accent)
             NightTimeline(start: night.listeningFrom, end: night.effectiveEnd,
                           events: night.sortedEvents, activeID: player.playingID) { event in
                 filter = nil
@@ -106,13 +107,13 @@ struct NightDetailView: View {
             }
         }
         .padding()
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 20))
+        .themeCard()
     }
 
     private var filterChips: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack {
-                chip(nil, title: "Alle", color: .white)
+                chip(nil, title: "Alle", color: Theme.accent)
                 ForEach(EventKind.allCases) { chip($0, title: $0.title, color: $0.color) }
             }
         }
@@ -124,8 +125,8 @@ struct NightDetailView: View {
             .font(.subheadline.weight(.medium))
             .padding(.horizontal, 14)
             .padding(.vertical, 7)
-            .background(selected ? color.opacity(0.3) : Color.white.opacity(0.06), in: Capsule())
-            .overlay(Capsule().stroke(selected ? color : .clear, lineWidth: 1))
+            .background(selected ? color.opacity(0.18) : Theme.card.opacity(0.85), in: Capsule())
+            .overlay(Capsule().stroke(selected ? color : Theme.cardStroke, lineWidth: 1))
             .foregroundStyle(selected ? color : .primary)
     }
 }
@@ -139,11 +140,11 @@ struct StatTile: View {
         VStack(alignment: .leading, spacing: 6) {
             Image(systemName: kind.symbol).foregroundStyle(kind.color)
             Text(value + unit).font(.title2.bold()).minimumScaleFactor(0.6).lineLimit(1)
-            Text(kind.title).font(.caption).foregroundStyle(.secondary)
+            Text(kind.title).font(.caption).foregroundStyle(Theme.secondaryText)
         }
         .padding()
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(kind.color.opacity(0.12), in: RoundedRectangle(cornerRadius: 18))
+        .themeCard(radius: 20)
     }
 }
 
@@ -242,7 +243,8 @@ struct EventRow: View {
             }
         }
         .padding(12)
-        .background(isPlaying ? event.kind.color.opacity(0.12) : Color.white.opacity(0.04),
-                    in: RoundedRectangle(cornerRadius: 16))
+        .background(Theme.card.opacity(0.85), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous)
+            .stroke(isPlaying ? event.kind.color : Theme.cardStroke, lineWidth: isPlaying ? 1.5 : 1))
     }
 }

@@ -6,7 +6,7 @@ struct RecordingView: View {
 
     var body: some View {
         ZStack {
-            Color.black.ignoresSafeArea()
+            StarryBackground(dimmed: true)
             if recorder.phase == .processing {
                 processing
             } else {
@@ -23,54 +23,69 @@ struct RecordingView: View {
     private func recording(now: Date) -> some View {
         let night = recorder.night
         let listenFrom = night?.listeningFrom ?? now
+        let startedAt = night?.startedAt ?? now
         let waiting = now < listenFrom
+        let delay = max(1, listenFrom.timeIntervalSince(startedAt))
+        let progress = waiting ? now.timeIntervalSince(startedAt) / delay : 1
 
-        return VStack(spacing: 28) {
+        return VStack(spacing: 26) {
+            Wordmark().opacity(0.6).padding(.top, 12)
             Spacer()
+
             Text(now, format: .dateTime.hour().minute())
-                .font(.system(size: 84, weight: .thin, design: .rounded))
-                .foregroundStyle(.white.opacity(0.75))
+                .font(.system(size: 72, weight: .thin, design: .rounded))
+                .foregroundStyle(.white.opacity(0.8))
                 .monospacedDigit()
 
-            Group {
-                if waiting {
-                    VStack(spacing: 6) {
-                        Text("Schlaf schön ein 😴")
-                        HStack(spacing: 4) {
-                            Text("Aufnahme beginnt in")
-                            Text(timerInterval: now...listenFrom, countsDown: true).monospacedDigit()
-                        }
-                        .foregroundStyle(.secondary)
-                    }
-                } else {
-                    VStack(spacing: 6) {
-                        Label("Höre zu", systemImage: "waveform")
-                            .symbolEffect(.variableColor.iterative, options: .repeating)
-                        Text("seit \(Fmt.time(listenFrom))").foregroundStyle(.secondary)
+            ZStack {
+                Circle().fill(Theme.dialOuter.opacity(0.7))
+                Circle().stroke(Color.white.opacity(0.06), lineWidth: 10).padding(14)
+                Circle()
+                    .trim(from: 0, to: progress)
+                    .stroke(waiting ? Theme.accent : (recorder.liveKind?.color ?? Theme.accent),
+                            style: StrokeStyle(lineWidth: 10, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                    .padding(14)
+                    .opacity(waiting ? 1 : 0.45 + Double(recorder.level) * 0.55)
+                    .shadow(color: Theme.accent.opacity(0.5), radius: 10)
+                    .animation(.easeOut(duration: 0.3), value: recorder.level)
+
+                VStack(spacing: 8) {
+                    if waiting {
+                        Image(systemName: "moon.zzz.fill").font(.title).foregroundStyle(Theme.accent)
+                        Text("Schlaf schön ein").font(.headline)
+                        Text(timerInterval: now...listenFrom, countsDown: true)
+                            .font(.system(.title2, design: .rounded, weight: .semibold))
+                            .monospacedDigit()
+                        Text("bis zur Aufnahme").font(.caption).foregroundStyle(Theme.secondaryText)
+                    } else {
+                        Image(systemName: recorder.liveKind?.symbol ?? "waveform")
+                            .font(.largeTitle)
+                            .foregroundStyle(recorder.liveKind?.color ?? Theme.accent)
+                            .symbolEffect(.variableColor.iterative, options: .repeating, isActive: recorder.liveKind == nil)
+                        Text(recorder.liveKind?.title ?? "Höre zu").font(.headline)
+                        Text("seit \(Fmt.time(listenFrom))").font(.caption).foregroundStyle(Theme.secondaryText)
                     }
                 }
+                .foregroundStyle(.white)
             }
-            .font(.title3)
-            .foregroundStyle(.white.opacity(0.8))
+            .frame(width: 250, height: 250)
 
-            if !waiting {
-                LevelMeter(level: recorder.level, kind: recorder.liveKind)
-                    .frame(height: 6)
-                    .padding(.horizontal, 60)
-
-                HStack(spacing: 28) {
-                    ForEach(EventKind.allCases) { kind in
-                        VStack(spacing: 6) {
-                            Image(systemName: kind.symbol)
-                                .font(.title2)
-                                .foregroundStyle(recorder.liveKind == kind ? kind.color : .white.opacity(0.4))
-                            Text("\(night?.events(of: kind).count ?? 0)")
-                                .font(.headline.monospacedDigit())
-                                .foregroundStyle(.white.opacity(0.7))
-                        }
+            HStack(spacing: 10) {
+                ForEach(EventKind.allCases) { kind in
+                    HStack(spacing: 8) {
+                        Image(systemName: kind.symbol).foregroundStyle(kind.color)
+                        Text("\(night?.events(of: kind).count ?? 0)")
+                            .font(.headline.monospacedDigit())
+                            .foregroundStyle(.white)
                     }
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 10)
+                    .background(Theme.card.opacity(0.8), in: Capsule())
+                    .overlay(Capsule().stroke(recorder.liveKind == kind ? kind.color : Theme.cardStroke))
                 }
             }
+            .opacity(waiting ? 0.4 : 1)
 
             Spacer()
 
@@ -79,13 +94,14 @@ struct RecordingView: View {
             } label: {
                 Label("Guten Morgen – beenden", systemImage: "sun.horizon.fill")
                     .font(.headline)
+                    .foregroundStyle(.white)
                     .frame(maxWidth: .infinity)
-                    .padding(.vertical, 6)
+                    .padding(.vertical, 16)
+                    .background(Theme.card.opacity(0.9), in: Capsule())
+                    .overlay(Capsule().stroke(Theme.accent.opacity(0.6), lineWidth: 1))
             }
-            .buttonStyle(.bordered)
-            .tint(.orange)
-            .controlSize(.large)
-            .padding(.horizontal, 32)
+            .buttonStyle(.plain)
+            .padding(.horizontal, 28)
             .padding(.bottom, 24)
             .confirmationDialog("Aufnahme beenden?", isPresented: $confirmStop, titleVisibility: .visible) {
                 Button("Beenden & auswerten") { Task { await recorder.stop() } }
@@ -96,30 +112,13 @@ struct RecordingView: View {
 
     private var processing: some View {
         VStack(spacing: 18) {
-            ProgressView().controlSize(.large)
+            ProgressView().controlSize(.large).tint(Theme.accent)
             Text("Deine Nacht wird ausgewertet …").font(.title3)
             Text("Gesprochenes wird auf dem Gerät transkribiert\nund zusammengefasst.")
                 .multilineTextAlignment(.center)
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.secondaryText)
         }
         .foregroundStyle(.white)
-    }
-}
-
-struct LevelMeter: View {
-    let level: Float
-    let kind: EventKind?
-
-    var body: some View {
-        GeometryReader { geo in
-            ZStack(alignment: .leading) {
-                Capsule().fill(.white.opacity(0.1))
-                Capsule()
-                    .fill(kind?.color ?? .white.opacity(0.5))
-                    .frame(width: max(6, geo.size.width * CGFloat(level)))
-                    .animation(.easeOut(duration: 0.25), value: level)
-            }
-        }
     }
 }

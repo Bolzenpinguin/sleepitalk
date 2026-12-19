@@ -25,9 +25,9 @@ enum EventKind: String, Codable, CaseIterable, Identifiable, Sendable {
 
     var color: Color {
         switch self {
-        case .talking: .cyan
-        case .snoring: .purple
-        case .coughing: .orange
+        case .talking: Color(red: 0.35, green: 0.80, blue: 1.0)
+        case .snoring: Color(red: 0.62, green: 0.56, blue: 1.0)
+        case .coughing: Color(red: 1.0, green: 0.72, blue: 0.36)
         }
     }
 
