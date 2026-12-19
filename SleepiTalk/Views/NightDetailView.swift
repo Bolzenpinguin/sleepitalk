@@ -228,23 +228,27 @@ struct EventRow: View {
             Spacer(minLength: 0)
 
             if event.clipURL != nil {
-                Button(action: onPlay) {
-                    ZStack {
-                        Circle().stroke(.white.opacity(0.15), lineWidth: 3)
-                        Circle().trim(from: 0, to: progress)
-                            .stroke(event.kind.color, style: StrokeStyle(lineWidth: 3, lineCap: .round))
-                            .rotationEffect(.degrees(-90))
-                        Image(systemName: isPlaying ? "stop.fill" : "play.fill")
-                            .font(.subheadline)
-                    }
-                    .frame(width: 40, height: 40)
+                ZStack {
+                    Circle().stroke(.white.opacity(0.15), lineWidth: 3)
+                    Circle().trim(from: 0, to: progress)
+                        .stroke(event.kind.color, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                        .rotationEffect(.degrees(-90))
+                    Image(systemName: isPlaying ? "stop.fill" : "play.fill")
+                        .font(.subheadline)
                 }
-                .buttonStyle(.plain)
+                .frame(width: 40, height: 40)
+            } else {
+                Text("kein Audio")
+                    .font(.caption2)
+                    .foregroundStyle(Theme.secondaryText.opacity(0.7))
             }
         }
         .padding(12)
         .background(Theme.card.opacity(0.85), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous)
             .stroke(isPlaying ? event.kind.color : Theme.cardStroke, lineWidth: isPlaying ? 1.5 : 1))
+        .contentShape(RoundedRectangle(cornerRadius: 20))
+        .onTapGesture { if event.clipURL != nil { onPlay() } }
+        .accessibilityAddTraits(.isButton)
     }
 }
