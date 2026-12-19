@@ -66,23 +66,48 @@ enum NightAnalyzer {
 
     // MARK: - Summary
 
+    /// Makes sure the text starts with exactly "Guten Morgen!" – strips any added
+    /// salutation such as "Guten Morgen, liebe Person!" the model might still produce.
+    nonisolated static func normalizeGreeting(_ raw: String) -> String {
+        var text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+            .replacingOccurrences(of: "**", with: "")
+        let opts: String.CompareOptions = [.regularExpression, .caseInsensitive]
+        // 1) A greeting that is its own exclamation: "Guten Morgen, liebe Person!" / "Guten Morgen."
+        if let r = text.range(of: #"^(guten morgen|hallo|hi)\b([^.!?\n]{0,40}!+|[.!?]+)\s*"#, options: opts) {
+            text.removeSubrange(r)
+        // 2) Greeting glued to a real sentence: "Guten Morgen, du hast 3-mal geredet."
+        } else if let r = text.range(of: #"^(guten morgen|hallo|hi)\b[,\s]*"#, options: opts) {
+            text.removeSubrange(r)
+            if let first = text.first { text = first.uppercased() + text.dropFirst() }
+        }
+        return ("Guten Morgen! " + text).trimmingCharacters(in: .whitespaces)
+    }
+
     static func summarize(_ night: Night) async -> (String, Bool) {
         let stats = NightStats(night)
-        let fallback = stats.plainSummary
+        let fallback = normalizeGreeting(stats.plainSummary)
 
         guard case .available = SystemLanguageModel.default.availability else { return (fallback, false) }
 
         let session = LanguageModelSession(instructions: """
         Du schreibst eine kurze, warmherzige Morgen-Zusammenfassung auf Deutsch über die Geräusche, \
-        die ein Schlaf-Tracker in der letzten Nacht aufgezeichnet hat. Sprich die Person mit "du" an. \
-        Maximal 4 Sätze. Stelle keine medizinischen Diagnosen. Wenn Transkripte von Schlafreden \
-        vorhanden sind, gib den Inhalt kurz und mit einem Augenzwinkern wieder. \
-        Transkripte können fehlerhaft oder sinnlos sein – das ist bei Schlafreden normal.
+        die ein Schlaf-Tracker in der letzten Nacht aufgezeichnet hat.
+
+        Regeln:
+        - Beginne immer genau mit "Guten Morgen!" – ohne Namen, ohne Anrede wie "liebe Person", \
+          "lieber Nutzer" oder ähnliches.
+        - Sprich die Person danach mit "du" an, aber nenne nie einen Namen.
+        - Danach höchstens 3 kurze Sätze. Keine Aufzählungen, keine Überschriften, kein Markdown.
+        - Nenne die wichtigsten Zahlen (Reden, Schnarchen, Husten) natürlich im Text.
+        - Stelle keine medizinischen Diagnosen und gib keine Gesundheitsratschläge.
+        - Wenn Transkripte von Schlafreden vorhanden sind, gib den Inhalt kurz und mit einem \
+          Augenzwinkern wieder. Transkripte können fehlerhaft oder sinnlos sein – das ist normal.
+        - Erfinde nichts, was nicht in den Daten steht.
         """)
         do {
             let response = try await session.respond(to: stats.promptDescription)
-            let text = response.content.trimmingCharacters(in: .whitespacesAndNewlines)
-            return text.isEmpty ? (fallback, false) : (text, true)
+            let text = normalizeGreeting(response.content)
+            return text == "Guten Morgen!" ? (fallback, false) : (text, true)
         } catch {
             return (fallback, false)
         }
