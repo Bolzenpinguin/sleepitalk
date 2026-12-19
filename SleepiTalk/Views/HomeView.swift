@@ -78,6 +78,7 @@ struct HomeView: View {
             Text(recorder.errorMessage ?? "")
         }
         .task {
+            StopRecordingIntent.handler = { [recorder] in await recorder.stop() }
             await recorder.recoverUnfinished(nights, context: context)
             #if DEBUG
             if ProcessInfo.processInfo.arguments.contains("-demoNight") {

@@ -72,7 +72,7 @@ extension View {
 
 struct Wordmark: View {
     var body: some View {
-        (Text("sleepi").foregroundStyle(.white) + Text("talk").foregroundStyle(Theme.accent))
+        Text("\(Text("sleepi").foregroundStyle(.white))\(Text("talk").foregroundStyle(Theme.accent))")
             .font(.system(size: 26, weight: .medium, design: .rounded))
             .tracking(2)
     }

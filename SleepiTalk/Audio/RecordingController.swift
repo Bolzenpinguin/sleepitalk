@@ -16,6 +16,7 @@ final class RecordingController {
     var finishedNight: Night?
 
     private var detector: SoundDetector?
+    private let liveActivity = LiveActivityManager()
     private var context: ModelContext?
 
     func start(delayMinutes: Int, sensitivity: Sensitivity, context: ModelContext) async {
@@ -51,6 +52,7 @@ final class RecordingController {
         self.context = context
         self.night = night
         phase = .recording
+        liveActivity.start(night: night)
     }
 
     func stop() async {
@@ -60,6 +62,7 @@ final class RecordingController {
         night.endedAt = .now
         try? context.save()
         phase = .processing
+        liveActivity.markProcessing()
         level = 0
         liveKind = nil
 
@@ -67,6 +70,7 @@ final class RecordingController {
         try? await Task.sleep(for: .milliseconds(300))
         await NightAnalyzer.process(night, context: context)
 
+        liveActivity.end()
         self.night = nil
         finishedNight = night
         phase = .idle
@@ -79,11 +83,13 @@ final class RecordingController {
         context.insert(event)
         night.events.append(event)
         try? context.save()
+        liveActivity.update(night: night)
     }
 
     /// Nights whose recording was killed (app crash, battery dead) get closed and analysed.
     func recoverUnfinished(_ nights: [Night], context: ModelContext) async {
         guard phase == .idle else { return }
+        liveActivity.endStaleActivities()
         for night in nights where night.endedAt == nil {
             night.endedAt = night.events.map(\.end).max() ?? night.listeningFrom
             await NightAnalyzer.process(night, context: context)
