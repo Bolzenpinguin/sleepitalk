@@ -22,10 +22,10 @@ struct IconView: View {
     var body: some View {
         ZStack {
             if !dark {
-                LinearGradient(colors: [Color(red: 0.24, green: 0.20, blue: 0.62),
-                                        Color(red: 0.06, green: 0.05, blue: 0.20)],
+                LinearGradient(colors: [Color(red: 47 / 255, green: 56 / 255, blue: 82 / 255),
+                                        Color(red: 17 / 255, green: 19 / 255, blue: 28 / 255)],
                                startPoint: .top, endPoint: .bottom)
-                RadialGradient(colors: [Color(red: 0.55, green: 0.45, blue: 1).opacity(0.35), .clear],
+                RadialGradient(colors: [Color(red: 159 / 255, green: 176 / 255, blue: 204 / 255).opacity(0.16), .clear],
                                center: UnitPoint(x: 0.62, y: 0.32), startRadius: 0, endRadius: 520)
             }
 
@@ -33,14 +33,14 @@ struct IconView: View {
             ForEach(Array(stars.enumerated()), id: \.offset) { _, s in
                 Image(systemName: "sparkle")
                     .font(.system(size: s.2, weight: .bold))
-                    .foregroundStyle(.white.opacity(0.85))
+                    .foregroundStyle(Color(red: 159 / 255, green: 176 / 255, blue: 204 / 255).opacity(0.7))
                     .position(x: s.0, y: s.1)
             }
 
             // Crescent moon
             Circle()
-                .fill(LinearGradient(colors: [Color(red: 1, green: 0.88, blue: 0.55),
-                                              Color(red: 1, green: 0.70, blue: 0.35)],
+                .fill(LinearGradient(colors: [Color(red: 223 / 255, green: 227 / 255, blue: 238 / 255),
+                                              Color(red: 169 / 255, green: 181 / 255, blue: 205 / 255)],
                                      startPoint: .topLeading, endPoint: .bottomTrailing))
                 .frame(width: 560, height: 560)
                 .mask {
@@ -51,20 +51,20 @@ struct IconView: View {
                     }
                     .compositingGroup()
                 }
-                .shadow(color: .orange.opacity(0.45), radius: 40)
+                .shadow(color: Color(red: 159 / 255, green: 176 / 255, blue: 204 / 255).opacity(0.25), radius: 40)
                 .position(x: 430, y: 520)
 
             // Speech bubble with waveform
             ZStack {
                 Bubble()
-                    .fill(LinearGradient(colors: [Color(red: 0.45, green: 0.95, blue: 1),
-                                                  Color(red: 0.20, green: 0.70, blue: 0.95)],
+                    .fill(LinearGradient(colors: [Color(red: 93 / 255, green: 108 / 255, blue: 148 / 255),
+                                                  Color(red: 67 / 255, green: 79 / 255, blue: 112 / 255)],
                                          startPoint: .top, endPoint: .bottom))
                     .shadow(color: .black.opacity(0.35), radius: 24, y: 12)
                 HStack(spacing: 22) {
                     ForEach([0.35, 0.7, 1.0, 0.6, 0.3], id: \.self) { h in
                         Capsule()
-                            .fill(Color(red: 0.10, green: 0.12, blue: 0.38))
+                            .fill(Color(red: 230 / 255, green: 232 / 255, blue: 242 / 255))
                             .frame(width: 30, height: 170 * h)
                     }
                 }
