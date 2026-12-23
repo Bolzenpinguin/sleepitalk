@@ -1,3 +1,4 @@
+import Charts
 import SwiftData
 import SwiftUI
 
@@ -18,8 +19,10 @@ struct NightDetailView: View {
                 VStack(alignment: .leading, spacing: 20) {
                     header
                     summaryCard
+                    JournalCard(night: night)
                     statTiles
                     timelineCard(proxy: proxy)
+                    if night.noiseLevels.contains(where: { $0 != Night.missingLevel }) { levelCard }
                     filterChips
                     LazyVStack(spacing: 10) {
                         if events.isEmpty {
@@ -28,9 +31,10 @@ struct NightDetailView: View {
                         ForEach(events) { event in
                             EventRow(event: event,
                                      isPlaying: player.isPlaying(event),
-                                     progress: player.isPlaying(event) ? player.progress : 0) {
-                                player.toggle(event)
-                            }
+                                     progress: player.isPlaying(event) ? player.progress : 0,
+                                     onPlay: { player.toggle(event) },
+                                     onDeleteClip: { deleteClip(event) },
+                                     onRemove: { remove(event) })
                             .id(event.persistentModelID)
                         }
                     }
@@ -43,16 +47,74 @@ struct NightDetailView: View {
         .navigationTitle(night.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            Button("Neu auswerten", systemImage: "arrow.clockwise") {
-                Task {
-                    reanalyzing = true
-                    await NightAnalyzer.process(night, context: context)
-                    reanalyzing = false
-                }
-            }
+            Button("Neu auswerten", systemImage: "arrow.clockwise") { reanalyze() }
             .disabled(reanalyzing || night.endedAt == nil)
         }
-        .onDisappear { player.stop() }
+        .onDisappear {
+            player.stop()
+            try? context.save()
+        }
+    }
+
+    private func reanalyze() {
+        guard !reanalyzing else { return }
+        Task {
+            reanalyzing = true
+            await NightAnalyzer.process(night, context: context)
+            reanalyzing = false
+        }
+    }
+
+    private func deleteClip(_ event: SoundEvent) {
+        if player.isPlaying(event) { player.stop() }
+        withAnimation { ClipStorage.deleteClip(event) }
+        try? context.save()
+    }
+
+    /// Removes a wrongly detected event completely, so statistics and summary stay right.
+    private func remove(_ event: SoundEvent) {
+        if player.isPlaying(event) { player.stop() }
+        ClipStorage.deleteClip(event)
+        withAnimation {
+            night.events.removeAll { $0 === event }
+            context.delete(event)
+        }
+        try? context.save()
+        reanalyze()
+    }
+
+    private var levelCard: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Geräuschpegel").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.accent)
+            Chart(levelPoints, id: \.date) { p in
+                AreaMark(x: .value("Zeit", p.date), y: .value("Pegel", p.value),
+                         series: .value("Abschnitt", p.segment), stacking: .unstacked)
+                    .foregroundStyle(LinearGradient(colors: [Theme.accent.opacity(0.8), Theme.accent.opacity(0.1)],
+                                                    startPoint: .top, endPoint: .bottom))
+            }
+            .chartYScale(domain: 0...100)
+            .chartXScale(domain: night.listeningFrom...max(night.effectiveEnd, night.listeningFrom.addingTimeInterval(60)))
+            .chartXAxis {
+                AxisMarks(values: .automatic(desiredCount: 4)) { _ in
+                    AxisGridLine()
+                    AxisValueLabel(format: .dateTime.hour().minute())
+                }
+            }
+            .frame(height: 120)
+            Text("Skala 0–100, Durchschnitt pro Minute. Das Mikrofon ist nicht geeicht, die Werte sind keine Dezibel.")
+                .font(.caption2).foregroundStyle(Theme.secondaryText)
+        }
+        .padding()
+        .themeCard()
+    }
+
+    /// A new segment starts after every gap, so interruptions stay visible.
+    private var levelPoints: [(date: Date, value: Double, segment: Int)] {
+        var segment = 0
+        return night.noiseLevels.enumerated().compactMap { minute, db in
+            guard db != Night.missingLevel else { segment += 1; return nil }
+            return (night.listeningFrom.addingTimeInterval(Double(minute) * 60), Fmt.loudness(db), segment)
+        }
     }
 
     private var header: some View {
@@ -90,8 +152,8 @@ struct NightDetailView: View {
         HStack(spacing: 10) {
             StatTile(kind: .talking, value: "\(night.events(of: .talking).count)", unit: "×")
             StatTile(kind: .snoring,
-                     value: Fmt.duration(night.events(of: .snoring).reduce(0) { $0 + $1.duration }),
-                     unit: "")
+                     value: Fmt.percent(night.snoreRatio), unit: "",
+                     detail: Fmt.duration(night.snoreDuration))
             StatTile(kind: .coughing, value: "\(night.events(of: .coughing).count)", unit: "×")
         }
     }
@@ -135,15 +197,18 @@ struct StatTile: View {
     let kind: EventKind
     let value: String
     let unit: String
+    var detail: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Image(systemName: kind.symbol).foregroundStyle(kind.color)
             Text(value + unit).font(.title2.bold()).minimumScaleFactor(0.6).lineLimit(1)
             Text(kind.title).font(.caption).foregroundStyle(Theme.secondaryText)
+                .lineLimit(1).minimumScaleFactor(0.7)
+            if let detail { Text(detail).font(.caption2).foregroundStyle(Theme.secondaryText) }
         }
         .padding()
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .themeCard(radius: 20)
     }
 }
@@ -204,6 +269,9 @@ struct EventRow: View {
     let isPlaying: Bool
     let progress: Double
     let onPlay: () -> Void
+    let onDeleteClip: () -> Void
+    let onRemove: () -> Void
+    @State private var confirmRemove = false
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
@@ -218,6 +286,7 @@ struct EventRow: View {
                     Text(Fmt.time(event.start)).font(.headline.monospacedDigit())
                     Text("\(event.kind.title) · \(Fmt.duration(event.duration))")
                         .font(.subheadline).foregroundStyle(.secondary)
+                        .lineLimit(1).minimumScaleFactor(0.75)
                 }
                 if let t = event.transcript {
                     Text(t.isEmpty ? "(nicht verständlich)" : "„\(t)“")
@@ -242,6 +311,24 @@ struct EventRow: View {
                     .font(.caption2)
                     .foregroundStyle(Theme.secondaryText.opacity(0.7))
             }
+
+            Menu {
+                if let url = event.clipURL {
+                    ShareLink(item: url, preview: SharePreview("\(event.kind.title) um \(Fmt.time(event.start))")) {
+                        Label("Teilen", systemImage: "square.and.arrow.up")
+                    }
+                    Button("Aufnahme löschen", systemImage: "waveform.slash", role: .destructive, action: onDeleteClip)
+                }
+                Button("Falsch erkannt – entfernen", systemImage: "trash", role: .destructive) { confirmRemove = true }
+            } label: {
+                Image(systemName: "ellipsis").frame(width: 32, height: 40).contentShape(Rectangle())
+            }
+            .accessibilityLabel("Mehr")
+        }
+        .confirmationDialog("Ereignis entfernen?", isPresented: $confirmRemove, titleVisibility: .visible) {
+            Button("Entfernen", role: .destructive, action: onRemove)
+        } message: {
+            Text("Es zählt dann nicht mehr in der Auswertung.")
         }
         .padding(12)
         .background(Theme.card.opacity(0.85), in: RoundedRectangle(cornerRadius: 20, style: .continuous))

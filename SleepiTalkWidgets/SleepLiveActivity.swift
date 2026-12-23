@@ -1,4 +1,5 @@
 import ActivityKit
+import AlarmKit
 import AppIntents
 import SwiftUI
 import WidgetKit
@@ -7,6 +8,46 @@ import WidgetKit
 struct SleepiTalkWidgetsBundle: WidgetBundle {
     var body: some Widget {
         SleepLiveActivity()
+        SnoozeLiveActivity()
+    }
+}
+
+/// Countdown shown by the system while the wake-up alarm is snoozed.
+struct SnoozeLiveActivity: Widget {
+    var body: some WidgetConfiguration {
+        ActivityConfiguration(for: AlarmAttributes<WakeAlarmMetadata>.self) { context in
+            HStack {
+                Label("Schlummern", systemImage: "zzz").font(.headline).foregroundStyle(.white)
+                Spacer()
+                SnoozeCountdown(state: context.state).font(.title2.weight(.semibold))
+            }
+            .padding(16)
+            .activityBackgroundTint(LivePalette.background.opacity(0.92))
+        } dynamicIsland: { context in
+            DynamicIsland {
+                DynamicIslandExpandedRegion(.leading) { Label("Schlummern", systemImage: "zzz") }
+                DynamicIslandExpandedRegion(.trailing) { SnoozeCountdown(state: context.state) }
+            } compactLeading: {
+                Image(systemName: "zzz").foregroundStyle(LivePalette.accent)
+            } compactTrailing: {
+                SnoozeCountdown(state: context.state).frame(maxWidth: 44)
+            } minimal: {
+                Image(systemName: "zzz").foregroundStyle(LivePalette.accent)
+            }
+        }
+    }
+}
+
+private struct SnoozeCountdown: View {
+    let state: AlarmPresentationState
+
+    var body: some View {
+        if case .countdown(let c) = state.mode {
+            Text(timerInterval: Date()...max(Date(), c.fireDate), countsDown: true)
+                .monospacedDigit()
+                .multilineTextAlignment(.trailing)
+                .foregroundStyle(LivePalette.accent)
+        }
     }
 }
 

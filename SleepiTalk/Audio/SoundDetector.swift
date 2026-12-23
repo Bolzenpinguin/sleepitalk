@@ -35,6 +35,8 @@ final class SoundDetector: NSObject, SNResultsObserving, @unchecked Sendable {
     static let preRollSeconds: Double = 2.5
 
     var onEvent: (@MainActor (DetectedEvent) -> Void)?
+    /// Average loudness (dBFS) of a finished minute, counted from `listenFrom`.
+    var onMinute: (@MainActor (_ minute: Int, _ dbfs: Double) -> Void)?
     var onStatus: (@MainActor (_ level: Float, _ live: EventKind?) -> Void)?
 
     private let engine = AVAudioEngine()
@@ -54,6 +56,9 @@ final class SoundDetector: NSObject, SNResultsObserving, @unchecked Sendable {
     private var liveKindSeen = Date.distantPast
     private var level: Float = 0
     private var lastStatus = Date.distantPast
+    private var minute = 0
+    private var minuteEnergy: Double = 0
+    private var minuteBuffers = 0
     private var observers: [NSObjectProtocol] = []
 
     private struct ActiveEvent {
@@ -141,6 +146,7 @@ final class SoundDetector: NSObject, SNResultsObserving, @unchecked Sendable {
 
         if now >= listenFrom {
             analyzer?.analyze(buffer, atAudioFramePosition: position)
+            measure(buffer, at: now)
 
             if var ev = active {
                 let maxFrames = AVAudioFramePosition(ev.kind.maxClipSeconds * format.sampleRate)
@@ -169,6 +175,22 @@ final class SoundDetector: NSObject, SNResultsObserving, @unchecked Sendable {
             let lvl = level, live = liveKind, cb = onStatus
             Task { @MainActor in cb?(lvl, live) }
         }
+    }
+
+    private func measure(_ buffer: AVAudioPCMBuffer, at now: Date) {
+        let current = Int(now.timeIntervalSince(listenFrom) / 60)
+        if current != minute {
+            if minuteBuffers > 0 {
+                let db = 10 * log10(max(minuteEnergy / Double(minuteBuffers), 1e-12))
+                let finished = minute, cb = onMinute
+                Task { @MainActor in cb?(finished, db) }
+            }
+            minute = current
+            minuteEnergy = 0
+            minuteBuffers = 0
+        }
+        minuteEnergy += Double(buffer.meanSquare)
+        minuteBuffers += 1
     }
 
     func request(_ request: SNRequest, didProduce result: SNResult) {
@@ -260,13 +282,17 @@ extension AVAudioPCMBuffer {
         return copy
     }
 
-    /// Rough loudness in 0...1 (‑60 dB … 0 dB).
-    var normalizedLevel: Float {
+    var meanSquare: Float {
         guard let data = floatChannelData, frameLength > 0 else { return 0 }
         let samples = data[0]
         var sum: Float = 0
         for i in 0..<Int(frameLength) { sum += samples[i] * samples[i] }
-        let rms = sqrt(sum / Float(frameLength))
+        return sum / Float(frameLength)
+    }
+
+    /// Rough loudness in 0...1 (‑60 dB … 0 dB).
+    var normalizedLevel: Float {
+        let rms = sqrt(meanSquare)
         let db = 20 * log10(max(rms, 0.000_001))
         return min(1, max(0, (db + 60) / 60))
     }

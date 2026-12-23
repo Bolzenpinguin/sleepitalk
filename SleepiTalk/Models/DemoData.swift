@@ -6,6 +6,35 @@ import SwiftData
 /// Creates a fake night (with synthetic audio clips) to try out the morning screens
 /// without sleeping 8 hours.
 enum DemoData {
+    /// Five weeks of nights without audio to try out the trends.
+    @MainActor
+    static func insertHistory(into context: ModelContext) {
+        let cal = Calendar.current
+        var rng = SeededRandom(seed: 7)
+        for back in 1...35 where back % 9 != 0 {
+            let evening = cal.date(bySettingHour: 23, minute: 0, second: 0,
+                                   of: cal.date(byAdding: .day, value: -back, to: .now)!)!
+            let night = Night(startedAt: evening.addingTimeInterval((rng.next() - 0.4) * 5400), delayMinutes: 15)
+            night.endedAt = night.listeningFrom.addingTimeInterval((6.5 + rng.next() * 2) * 3600)
+            night.isProcessed = true
+            night.summary = "Demo-Nacht"
+            night.mood = Mood(rawValue: 1 + Int(rng.next() * 4.99))
+            let alcohol = rng.next() > 0.65
+            night.factors = Set(Factor.allCases.filter { $0 == .alcohol ? alcohol : rng.next() > 0.8 })
+            night.noiseLevels = (0..<Int(night.listenedDuration / 60)).map { _ in -65 + rng.next() * 20 }
+            context.insert(night)
+            func add(_ kind: EventKind, _ duration: Double) {
+                let event = SoundEvent(kind: kind, start: night.listeningFrom.addingTimeInterval(rng.next() * 20_000),
+                                       duration: duration, confidence: 0.8, clipFileName: nil)
+                context.insert(event)
+                night.events.append(event)
+            }
+            for _ in 0..<(alcohol ? 5 : 2) { add(.snoring, 300 + rng.next() * 900) }
+            for _ in 0..<Int(rng.next() * 6) { add(.talking, 3 + rng.next() * 10) }
+        }
+        try? context.save()
+    }
+
     @MainActor
     @discardableResult
     static func insertNight(into context: ModelContext) -> Night {
@@ -14,6 +43,9 @@ enum DemoData {
                              of: cal.date(byAdding: .day, value: -1, to: .now)!)!
         let night = Night(startedAt: start, delayMinutes: 15)
         night.endedAt = start.addingTimeInterval(7.5 * 3600)
+        night.noiseLevels = (0..<435).map { m in
+            (200..<215).contains(m) ? Night.missingLevel : -62 + 14 * abs(sin(Double(m) / 40)) + Double(m % 7)
+        }
         context.insert(night)
         let folder = ClipStorage.folder(for: night.id)
 

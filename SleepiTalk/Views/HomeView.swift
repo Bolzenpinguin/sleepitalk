@@ -1,8 +1,10 @@
+import AVFoundation
 import SwiftData
 import SwiftUI
 
 enum Route: Hashable {
     case history
+    case trends
     case night(Night)
 }
 
@@ -13,6 +15,11 @@ struct HomeView: View {
 
     @AppStorage("delayMinutes") private var delayMinutes = 15
     @AppStorage("sensitivity") private var sensitivityRaw = Sensitivity.medium.rawValue
+    @AppStorage("tonightFactors") private var tonightRaw = ""
+    @AppStorage("alarmEnabled") private var alarmEnabled = false
+    @AppStorage("alarmMinutes") private var alarmMinutes = 7 * 60
+    @State private var showMicPrimer = false
+    @State private var alarmHint = false
     @State private var path: [Route] = []
 
     private let presets = [0, 15, 30, 45, 60]
@@ -26,6 +33,13 @@ struct HomeView: View {
                     infoPills
                     DelayDial(minutes: $delayMinutes, onStart: start)
                         .padding(.horizontal, 8)
+                    alarmCard
+                    VStack(alignment: .leading, spacing: 10) {
+                        Label("Was war heute?", systemImage: "tag.fill")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(Theme.accent)
+                        FactorPicker(selection: tonight)
+                    }
                     bottomPills
                     Text("iPhone ans Ladegerät, Mikrofon Richtung Bett – der Bildschirm darf sich sperren.")
                         .font(.footnote)
@@ -45,6 +59,9 @@ struct HomeView: View {
                 ToolbarItem(placement: .topBarLeading) {
                     Button("Verlauf", systemImage: "line.3.horizontal") { path.append(.history) }
                 }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Trends", systemImage: "chart.bar.xaxis") { path.append(.trends) }
+                }
                 #if DEBUG
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Demo", systemImage: "wand.and.stars") {
@@ -55,6 +72,7 @@ struct HomeView: View {
             }
             .navigationDestination(for: Route.self) { route in
                 switch route {
+                case .trends: TrendsView()
                 case .history: HistoryView { path.append(.night($0)) }
                 case .night(let night): NightDetailView(night: night)
                 }
@@ -69,10 +87,25 @@ struct HomeView: View {
             path = [.night(night)]
             recorder.finishedNight = nil
         }
+        .sheet(isPresented: $showMicPrimer) {
+            MicPrimerView {
+                showMicPrimer = false
+                begin()
+            }
+        }
+        .alert("Wecker nicht erlaubt", isPresented: $alarmHint) {
+            Button("Einstellungen öffnen") { openSettings() }
+            Button("Abbrechen", role: .cancel) {}
+        } message: {
+            Text("Erlaube SleepiTalk in den Einstellungen, Wecker zu stellen.")
+        }
         .alert("Hinweis", isPresented: Binding(
-            get: { recorder.errorMessage != nil },
+            get: { recorder.errorMessage != nil && recorder.phase == .idle },
             set: { if !$0 { recorder.errorMessage = nil } }
         )) {
+            if AVAudioApplication.shared.recordPermission == .denied {
+                Button("Einstellungen öffnen") { openSettings() }
+            }
             Button("OK", role: .cancel) {}
         } message: {
             Text(recorder.errorMessage ?? "")
@@ -83,6 +116,10 @@ struct HomeView: View {
             #if DEBUG
             if ProcessInfo.processInfo.arguments.contains("-demoNight") {
                 path = [.night(DemoData.insertNight(into: context))]
+            }
+            if ProcessInfo.processInfo.arguments.contains("-demoHistory") {
+                DemoData.insertHistory(into: context)
+                path = [.trends]
             }
             if ProcessInfo.processInfo.arguments.contains("-autoStart") { start() }
             #endif
@@ -169,9 +206,69 @@ struct HomeView: View {
         }
     }
 
-    private func start() {
+    private var alarmCard: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "alarm.fill").font(.title3)
+                .foregroundStyle(alarmEnabled ? Theme.accent : Theme.secondaryText)
+            Text("Wecker").font(.headline)
+            Spacer()
+            if alarmEnabled {
+                DatePicker("Weckzeit", selection: alarmTime, displayedComponents: .hourAndMinute)
+                    .labelsHidden()
+            }
+            Toggle("Wecker", isOn: Binding(get: { alarmEnabled }, set: setAlarm)).labelsHidden()
+        }
+        .padding(.horizontal, 18)
+        .padding(.vertical, 12)
+        .themeCard()
+    }
+
+    private var alarmTime: Binding<Date> {
+        Binding {
+            Calendar.current.date(bySettingHour: alarmMinutes / 60, minute: alarmMinutes % 60, second: 0, of: .now) ?? .now
+        } set: {
+            let c = Calendar.current.dateComponents([.hour, .minute], from: $0)
+            alarmMinutes = (c.hour ?? 7) * 60 + (c.minute ?? 0)
+        }
+    }
+
+    private func setAlarm(_ on: Bool) {
+        alarmEnabled = on
+        guard on else { return }
         Task {
-            await recorder.start(delayMinutes: delayMinutes, sensitivity: sensitivity, context: context)
+            if await !WakeAlarm.requestPermission() {
+                alarmEnabled = false
+                alarmHint = true
+            }
+        }
+    }
+
+    /// Factors picked before going to bed; they move into the night when it starts.
+    private var tonight: Binding<Set<Factor>> {
+        Binding {
+            Set(tonightRaw.split(separator: ",").compactMap { Factor(rawValue: String($0)) })
+        } set: {
+            tonightRaw = $0.map(\.rawValue).sorted().joined(separator: ",")
+        }
+    }
+
+    private func openSettings() {
+        if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+    }
+
+    private func start() {
+        if AVAudioApplication.shared.recordPermission == .undetermined {
+            showMicPrimer = true
+        } else {
+            begin()
+        }
+    }
+
+    private func begin() {
+        Task {
+            await recorder.start(delayMinutes: delayMinutes, sensitivity: sensitivity, factors: tonight.wrappedValue,
+                                 alarmMinutes: alarmEnabled ? alarmMinutes : nil, context: context)
+            if recorder.phase == .recording { tonightRaw = "" }
         }
     }
 }
@@ -221,6 +318,7 @@ struct NightRow: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
                 Text(night.title).font(.headline).foregroundStyle(.white)
+                if let mood = night.mood { Text(mood.emoji).accessibilityLabel(mood.title) }
                 Spacer()
                 Text("\(Fmt.time(night.listeningFrom)) – \(night.endedAt.map(Fmt.time) ?? "…")")
                     .font(.caption.monospacedDigit()).foregroundStyle(Theme.secondaryText)

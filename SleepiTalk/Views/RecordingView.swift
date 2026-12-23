@@ -18,6 +18,14 @@ struct RecordingView: View {
         .preferredColorScheme(.dark)
         .statusBarHidden()
         .persistentSystemOverlays(.hidden)
+        .alert("Hinweis", isPresented: Binding(
+            get: { recorder.errorMessage != nil },
+            set: { if !$0 { recorder.errorMessage = nil } }
+        )) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(recorder.errorMessage ?? "")
+        }
     }
 
     private func recording(now: Date) -> some View {
@@ -86,6 +94,13 @@ struct RecordingView: View {
                 }
             }
             .opacity(waiting ? 0.4 : 1)
+
+            if let wakeAt = recorder.wakeAt {
+                Label(now < wakeAt ? "Wecker um \(Fmt.time(wakeAt))" : "Wecker klingelte um \(Fmt.time(wakeAt))",
+                      systemImage: "alarm.fill")
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.secondaryText)
+            }
 
             Spacer()
 

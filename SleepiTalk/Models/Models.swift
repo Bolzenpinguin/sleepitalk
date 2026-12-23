@@ -88,6 +88,11 @@ final class Night {
     var summary: String?
     var summaryByAI: Bool = false
     var isProcessed: Bool = false
+    var moodRaw: Int?
+    var note: String = ""
+    var factorsRaw: [String] = []
+    /// Average loudness per minute since `listeningFrom` in dBFS; `missingLevel` marks gaps.
+    var noiseLevels: [Double] = []
     @Relationship(deleteRule: .cascade, inverse: \SoundEvent.night)
     var events: [SoundEvent] = []
 
@@ -100,6 +105,42 @@ final class Night {
 
     var effectiveEnd: Date { endedAt ?? .now }
     var listenedDuration: TimeInterval { max(0, effectiveEnd.timeIntervalSince(listeningFrom)) }
+
+    static let missingLevel: Double = -999
+
+    var mood: Mood? {
+        get { moodRaw.flatMap(Mood.init) }
+        set { moodRaw = newValue?.rawValue }
+    }
+
+    var factors: Set<Factor> {
+        get { Set(factorsRaw.compactMap(Factor.init)) }
+        set { factorsRaw = newValue.map(\.rawValue).sorted() }
+    }
+
+    var snoreDuration: TimeInterval { events(of: .snoring).reduce(0) { $0 + $1.duration } }
+
+    /// Share of the recorded time with audible snoring, 0...1.
+    var snoreRatio: Double {
+        listenedDuration > 0 ? min(1, snoreDuration / listenedDuration) : 0
+    }
+
+    var averageLevel: Double? {
+        TrendSummary.mean(noiseLevels.filter { $0 != Self.missingLevel }.map(Fmt.loudness))
+    }
+
+    /// Stores one minute; minutes lost to an interruption are filled with gaps.
+    func setLevel(_ db: Double, minute: Int) {
+        guard minute >= noiseLevels.count else { return }
+        noiseLevels += Array(repeating: Self.missingLevel, count: minute - noiseLevels.count) + [db]
+    }
+
+    var point: NightPoint {
+        NightPoint(id: id, bed: startedAt, wake: effectiveEnd, listened: listenedDuration,
+                   snoreRatio: snoreRatio, talkCount: events(of: .talking).count,
+                   coughCount: events(of: .coughing).count, level: averageLevel,
+                   mood: moodRaw, factors: factors)
+    }
 
     func events(of kind: EventKind) -> [SoundEvent] { events.filter { $0.kind == kind } }
     var sortedEvents: [SoundEvent] { events.sorted { $0.start < $1.start } }
@@ -152,6 +193,11 @@ enum ClipStorage {
         return url
     }
 
+    static func deleteClip(_ event: SoundEvent) {
+        if let url = event.clipURL { try? FileManager.default.removeItem(at: url) }
+        event.clipFileName = nil
+    }
+
     static func deleteFolder(for nightID: UUID) {
         try? FileManager.default.removeItem(at: root.appending(path: nightID.uuidString))
     }
@@ -165,6 +211,13 @@ enum Fmt {
         if m < 60 { return "\(m) min" }
         return "\(m / 60) h \(m % 60) min"
     }
+
+    static func percent(_ ratio: Double) -> String {
+        ratio.formatted(.percent.precision(.fractionLength(0)))
+    }
+
+    /// Maps dBFS to 0...100. The microphone is not calibrated, so this is no real sound level.
+    static func loudness(_ dbfs: Double) -> Double { min(100, max(0, (dbfs + 90) / 90 * 100)) }
 
     static func time(_ date: Date) -> String {
         date.formatted(.dateTime.hour().minute())
