@@ -3,22 +3,22 @@
 Colours: `tokens.json` → `python3 tools/generate_palette.py` → `Shared/Palette.swift`.
 Views use `Palette.<role>`, never raw colours. Icons are SF Symbols, type is the
 system serif (New York) for headlines and SF Pro for the rest. Dark only: the app
-is used in a dark bedroom. All building blocks on one screen: launch argument `-gallery`.
+is used in a dark bedroom, so no large bright areas and no saturated colours. All building blocks on one screen: launch argument `-gallery`.
 
 ```
 SpeechBubble            the signature shape, taken from the app icon
-  variants  filled (accent) on the start screen, outlined (surface) while recording
+  variants  filled (surface-raised) on the start screen, outlined (surface) while recording
   states    waiting: 1 pt accent outline / listening: outline grows with loudness,
             takes the colour of the detected sound
   rule      at most one per screen
 
 PrimaryButtonStyle      full width, min height 56
   states    default, pressed (80 %), disabled (surface-raised, text-muted)
-  tokens    bg accent, text on-accent
+  tokens    bg accent-fill, text on-accent
   rule      one per screen
 
 Chip                    min height 44
-  states    off (surface-raised, text) / on (filled with its colour, on-accent)
+  states    off (surface-raised, text) / on (accent-fill, on-accent, 1 pt accent outline)
   a11y      real button, selected trait
   used in   factors, event filter
 
@@ -34,7 +34,7 @@ StatTile, KindCounts    number plus icon plus label; colour is never the only si
 FlowLayout              wraps chips onto as many rows as needed
 
 Text field              surface-raised, border-input, radius 12, placeholder text-muted
-Mood picker             5 emoji with labels / on: accent fill, on-accent label
+Mood picker             5 emoji with labels / on: accent-fill, on-accent label
 Charts                  flat colour per sound: talking, snoring, coughing; accent otherwise;
                         gaps stay gaps
 Trend comparison        arrow plus text; success and warning only where better or worse is clear

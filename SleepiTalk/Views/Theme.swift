@@ -36,7 +36,6 @@ struct Chip: View {
     let title: String
     var symbol: String?
     let selected: Bool
-    var color = Palette.accent
     let action: () -> Void
 
     var body: some View {
@@ -48,7 +47,8 @@ struct Chip: View {
             .font(.subheadline.weight(.medium))
             .padding(.horizontal, 14)
             .frame(minHeight: 44)
-            .background(selected ? color : Palette.surfaceRaised, in: Capsule())
+            .background(selected ? Palette.accentFill : Palette.surfaceRaised, in: Capsule())
+            .overlay { if selected { Capsule().strokeBorder(Palette.accent, lineWidth: 1) } }
             .foregroundStyle(selected ? Palette.onAccent : Palette.text)
             .contentShape(Capsule())
         }
@@ -66,7 +66,7 @@ struct PrimaryButtonStyle: ButtonStyle {
             .font(.headline)
             .foregroundStyle(isEnabled ? Palette.onAccent : Palette.textMuted)
             .frame(maxWidth: .infinity, minHeight: 56)
-            .background(isEnabled ? Palette.accent : Palette.surfaceRaised, in: Capsule())
+            .background(isEnabled ? Palette.accentFill : Palette.surfaceRaised, in: Capsule())
             .opacity(configuration.isPressed ? 0.8 : 1)
     }
 }
@@ -168,13 +168,13 @@ struct DesignGallery: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 Text("Bausteine").font(.serif(.largeTitle))
-                Text("Sprechblase").font(.serif(.title2)).foregroundStyle(Palette.onAccent)
+                Text("Sprechblase").font(.serif(.title2)).foregroundStyle(Palette.text)
                     .padding(20).padding(.bottom, SpeechBubble.tail)
-                    .background(Palette.accent, in: SpeechBubble())
+                    .background(Palette.surfaceRaised, in: SpeechBubble())
                 FlowLayout {
                     Chip(title: "Aus", symbol: "cup.and.saucer.fill", selected: false) {}
                     Chip(title: "An", symbol: "cup.and.saucer.fill", selected: true) {}
-                    ForEach(EventKind.allCases) { Chip(title: $0.title, symbol: $0.symbol, selected: true, color: $0.color) {} }
+                    ForEach(EventKind.allCases) { Chip(title: $0.title, symbol: $0.symbol, selected: true) {} }
                 }
                 Button("Hauptaktion") {}.buttonStyle(PrimaryButtonStyle())
                 Button("Deaktiviert") {}.buttonStyle(PrimaryButtonStyle()).disabled(true)

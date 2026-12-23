@@ -171,14 +171,14 @@ struct NightDetailView: View {
     private var filterChips: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack {
-                chip(nil, title: "Alle", color: Palette.accent)
-                ForEach(EventKind.allCases) { chip($0, title: $0.title, color: $0.color) }
+                chip(nil, title: "Alle")
+                ForEach(EventKind.allCases) { chip($0, title: $0.title) }
             }
         }
     }
 
-    private func chip(_ kind: EventKind?, title: String, color: Color) -> some View {
-        Chip(title: title, selected: filter == kind, color: color) { withAnimation { filter = kind } }
+    private func chip(_ kind: EventKind?, title: String) -> some View {
+        Chip(title: title, selected: filter == kind) { withAnimation { filter = kind } }
     }
 }
 

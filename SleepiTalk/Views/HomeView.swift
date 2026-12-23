@@ -134,12 +134,12 @@ struct HomeView: View {
             let listen = delayMinutes == 0 ? "Ich höre dir sofort zu" : "Ich höre dir ab \(from) zu"
             Text(alarmEnabled ? "\(listen) und wecke dich um \(Fmt.time(alarmTime.wrappedValue))." : "\(listen).")
                 .font(.serif(.title))
-                .foregroundStyle(Palette.onAccent)
+                .foregroundStyle(Palette.text)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(24)
                 .padding(.bottom, SpeechBubble.tail)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Palette.accent, in: SpeechBubble())
+                .background(Palette.surfaceRaised, in: SpeechBubble())
         }
     }
 
@@ -199,7 +199,7 @@ struct HomeView: View {
     }
 
     private var hint: some View {
-        Text("Ans Ladegerät, Mikrofon zum Bett. Der Bildschirm darf sich sperren.")
+        Text("Mit vollem Akku oder am Ladegerät neben dich legen. Bildschirm sperren ist okay, nur die App nicht schließen.")
             .font(.caption).foregroundStyle(Palette.textMuted)
     }
 

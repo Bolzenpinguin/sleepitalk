@@ -183,7 +183,7 @@ private struct StopButton: View {
                 .font(.caption.weight(.semibold))
         }
         .buttonStyle(.borderedProminent)
-        .tint(Palette.accent)
+        .tint(Palette.accentFill)
         .foregroundStyle(Palette.onAccent)
         .buttonBorderShape(.capsule)
     }

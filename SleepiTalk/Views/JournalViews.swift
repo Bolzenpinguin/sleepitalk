@@ -36,7 +36,7 @@ struct JournalCard: View {
                         }
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 8)
-                        .background(selected ? Palette.accent : .clear, in: RoundedRectangle(cornerRadius: 12))
+                        .background(selected ? Palette.accentFill : .clear, in: RoundedRectangle(cornerRadius: 12))
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(mood.title)
