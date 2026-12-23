@@ -5,28 +5,14 @@ struct FactorPicker: View {
     @Binding var selection: Set<Factor>
 
     var body: some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: 8) {
-                ForEach(Factor.allCases) { factor in
-                    let selected = selection.contains(factor)
-                    Button {
-                        if selected { selection.remove(factor) } else { selection.insert(factor) }
-                    } label: {
-                        Label(factor.title, systemImage: factor.symbol)
-                            .font(.subheadline.weight(.medium))
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 10)
-                            .background(selected ? Theme.accent.opacity(0.18) : Theme.card.opacity(0.85), in: Capsule())
-                            .overlay(Capsule().stroke(selected ? Theme.accent : Theme.cardStroke, lineWidth: 1))
-                            .foregroundStyle(selected ? Theme.accent : .white)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(selected ? .isSelected : [])
+        FlowLayout {
+            ForEach(Factor.allCases) { factor in
+                let selected = selection.contains(factor)
+                Chip(title: factor.title, symbol: factor.symbol, selected: selected) {
+                    if selected { selection.remove(factor) } else { selection.insert(factor) }
                 }
             }
-            .padding(2)
         }
-        .scrollIndicators(.hidden)
         .sensoryFeedback(.selection, trigger: selection)
     }
 }
@@ -37,8 +23,7 @@ struct JournalCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Wie bist du aufgewacht?")
-                .font(.subheadline.weight(.semibold)).foregroundStyle(Theme.accent)
+            SectionTitle("Wie bist du aufgewacht?")
             HStack {
                 ForEach(Mood.allCases) { mood in
                     let selected = night.mood == mood
@@ -46,28 +31,28 @@ struct JournalCard: View {
                         VStack(spacing: 4) {
                             Text(mood.emoji).font(.title)
                             Text(mood.title).font(.caption2)
-                                .foregroundStyle(selected ? Theme.accent : Theme.secondaryText)
+                                .foregroundStyle(selected ? Palette.onAccent : Palette.textMuted)
                                 .lineLimit(1).minimumScaleFactor(0.7)
                         }
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 8)
-                        .background(selected ? Theme.accent.opacity(0.18) : .clear, in: RoundedRectangle(cornerRadius: 14))
-                        .opacity(night.mood == nil || selected ? 1 : 0.5)
+                        .background(selected ? Palette.accent : .clear, in: RoundedRectangle(cornerRadius: 12))
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(mood.title)
                     .accessibilityAddTraits(selected ? .isSelected : [])
                 }
             }
-            Text("Was war an dem Abend?")
-                .font(.subheadline.weight(.semibold)).foregroundStyle(Theme.accent)
+            SectionTitle("Was war an dem Abend?")
             FactorPicker(selection: $night.factors)
-            TextField("Notiz, z. B. ein Traum", text: $night.note, axis: .vertical)
+            TextField("Notiz", text: $night.note,
+                      prompt: Text("Notiz, z. B. ein Traum").foregroundStyle(Palette.textMuted), axis: .vertical)
                 .lineLimit(1...5)
                 .padding(12)
-                .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 12))
+                .background(Palette.surfaceRaised, in: RoundedRectangle(cornerRadius: 12))
+                .overlay(RoundedRectangle(cornerRadius: 12).stroke(Palette.borderInput))
         }
         .padding()
-        .themeCard()
+        .card()
     }
 }

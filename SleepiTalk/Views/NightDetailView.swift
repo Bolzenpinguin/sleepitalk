@@ -26,7 +26,7 @@ struct NightDetailView: View {
                     filterChips
                     LazyVStack(spacing: 10) {
                         if events.isEmpty {
-                            Text("Keine Ereignisse").foregroundStyle(.secondary).padding()
+                            Text("Keine Ereignisse").foregroundStyle(Palette.textMuted).padding()
                         }
                         ForEach(events) { event in
                             EventRow(event: event,
@@ -42,8 +42,7 @@ struct NightDetailView: View {
                 .padding()
             }
         }
-        .background(StarryBackground())
-        .toolbarBackground(.hidden, for: .navigationBar)
+        .screenBackground()
         .navigationTitle(night.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -85,12 +84,11 @@ struct NightDetailView: View {
 
     private var levelCard: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Geräuschpegel").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.accent)
+            SectionTitle("Geräuschpegel")
             Chart(levelPoints, id: \.date) { p in
                 AreaMark(x: .value("Zeit", p.date), y: .value("Pegel", p.value),
                          series: .value("Abschnitt", p.segment), stacking: .unstacked)
-                    .foregroundStyle(LinearGradient(colors: [Theme.accent.opacity(0.8), Theme.accent.opacity(0.1)],
-                                                    startPoint: .top, endPoint: .bottom))
+                    .foregroundStyle(Palette.accent)
             }
             .chartYScale(domain: 0...100)
             .chartXScale(domain: night.listeningFrom...max(night.effectiveEnd, night.listeningFrom.addingTimeInterval(60)))
@@ -102,10 +100,10 @@ struct NightDetailView: View {
             }
             .frame(height: 120)
             Text("Skala 0–100, Durchschnitt pro Minute. Das Mikrofon ist nicht geeicht, die Werte sind keine Dezibel.")
-                .font(.caption2).foregroundStyle(Theme.secondaryText)
+                .font(.caption2).foregroundStyle(Palette.textMuted)
         }
         .padding()
-        .themeCard()
+        .card()
     }
 
     /// A new segment starts after every gap, so interruptions stay visible.
@@ -120,10 +118,10 @@ struct NightDetailView: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text("\(Fmt.time(night.listeningFrom)) – \(night.endedAt.map(Fmt.time) ?? "…")")
-                .font(.largeTitle.bold())
+                .font(.serif(.largeTitle))
             Text("\(Fmt.duration(night.listenedDuration)) aufgezeichnet"
                  + (night.delayMinutes > 0 ? " · \(night.delayMinutes) min Einschlafzeit" : ""))
-                .foregroundStyle(Theme.secondaryText)
+                .foregroundStyle(Palette.textMuted)
         }
     }
 
@@ -133,9 +131,7 @@ struct NightDetailView: View {
                 Label(night.summaryByAI ? "Apple Intelligence" : "Zusammenfassung",
                       systemImage: night.summaryByAI ? "apple.intelligence" : "text.alignleft")
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(night.summaryByAI ? AnyShapeStyle(.linearGradient(
-                        colors: [.orange, .pink, .purple, .cyan], startPoint: .leading, endPoint: .trailing))
-                        : AnyShapeStyle(Theme.accent))
+                    .foregroundStyle(night.summaryByAI ? Palette.accent : Palette.textMuted)
                 Spacer()
                 if reanalyzing { ProgressView() }
             }
@@ -145,7 +141,7 @@ struct NightDetailView: View {
         }
         .padding()
         .frame(maxWidth: .infinity, alignment: .leading)
-        .themeCard()
+        .card()
     }
 
     private var statTiles: some View {
@@ -160,7 +156,7 @@ struct NightDetailView: View {
 
     private func timelineCard(proxy: ScrollViewProxy) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Verlauf der Nacht").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.accent)
+            SectionTitle("Verlauf der Nacht")
             NightTimeline(start: night.listeningFrom, end: night.effectiveEnd,
                           events: night.sortedEvents, activeID: player.playingID) { event in
                 filter = nil
@@ -169,27 +165,20 @@ struct NightDetailView: View {
             }
         }
         .padding()
-        .themeCard()
+        .card()
     }
 
     private var filterChips: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack {
-                chip(nil, title: "Alle", color: Theme.accent)
+                chip(nil, title: "Alle", color: Palette.accent)
                 ForEach(EventKind.allCases) { chip($0, title: $0.title, color: $0.color) }
             }
         }
     }
 
     private func chip(_ kind: EventKind?, title: String, color: Color) -> some View {
-        let selected = filter == kind
-        return Button(title) { withAnimation { filter = kind } }
-            .font(.subheadline.weight(.medium))
-            .padding(.horizontal, 14)
-            .padding(.vertical, 7)
-            .background(selected ? color.opacity(0.18) : Theme.card.opacity(0.85), in: Capsule())
-            .overlay(Capsule().stroke(selected ? color : Theme.cardStroke, lineWidth: 1))
-            .foregroundStyle(selected ? color : .primary)
+        Chip(title: title, selected: filter == kind, color: color) { withAnimation { filter = kind } }
     }
 }
 
@@ -202,14 +191,14 @@ struct StatTile: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Image(systemName: kind.symbol).foregroundStyle(kind.color)
-            Text(value + unit).font(.title2.bold()).minimumScaleFactor(0.6).lineLimit(1)
-            Text(kind.title).font(.caption).foregroundStyle(Theme.secondaryText)
+            Text(value + unit).font(.serif(.title2)).minimumScaleFactor(0.6).lineLimit(1)
+            Text(kind.title).font(.caption).foregroundStyle(Palette.textMuted)
                 .lineLimit(1).minimumScaleFactor(0.7)
-            if let detail { Text(detail).font(.caption2).foregroundStyle(Theme.secondaryText) }
+            if let detail { Text(detail).font(.caption2).foregroundStyle(Palette.textMuted) }
         }
         .padding()
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .themeCard(radius: 20)
+        .card()
     }
 }
 
@@ -229,7 +218,7 @@ struct NightTimeline: View {
                 let total = max(end.timeIntervalSince(start), 60)
                 ZStack(alignment: .topLeading) {
                     ForEach(Array(lanes.enumerated()), id: \.offset) { i, _ in
-                        Capsule().fill(.white.opacity(0.06))
+                        Capsule().fill(Palette.surfaceRaised)
                             .frame(height: 4)
                             .offset(y: CGFloat(i) * laneHeight + laneHeight / 2 - 2)
                     }
@@ -259,7 +248,7 @@ struct NightTimeline: View {
                 Text(Fmt.time(end))
             }
             .font(.caption2.monospacedDigit())
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Palette.textMuted)
         }
     }
 }
@@ -285,20 +274,20 @@ struct EventRow: View {
                 HStack {
                     Text(Fmt.time(event.start)).font(.headline.monospacedDigit())
                     Text("\(event.kind.title) · \(Fmt.duration(event.duration))")
-                        .font(.subheadline).foregroundStyle(.secondary)
+                        .font(.subheadline).foregroundStyle(Palette.textMuted)
                         .lineLimit(1).minimumScaleFactor(0.75)
                 }
                 if let t = event.transcript {
                     Text(t.isEmpty ? "(nicht verständlich)" : "„\(t)“")
-                        .font(.callout.italic())
-                        .foregroundStyle(t.isEmpty ? .secondary : .primary)
+                        .font(.serif(.callout, .regular)).italic()
+                        .foregroundStyle(t.isEmpty ? Palette.textMuted : Palette.text)
                 }
             }
             Spacer(minLength: 0)
 
             if event.clipURL != nil {
                 ZStack {
-                    Circle().stroke(.white.opacity(0.15), lineWidth: 3)
+                    Circle().stroke(Palette.border, lineWidth: 3)
                     Circle().trim(from: 0, to: progress)
                         .stroke(event.kind.color, style: StrokeStyle(lineWidth: 3, lineCap: .round))
                         .rotationEffect(.degrees(-90))
@@ -309,7 +298,7 @@ struct EventRow: View {
             } else {
                 Text("kein Audio")
                     .font(.caption2)
-                    .foregroundStyle(Theme.secondaryText.opacity(0.7))
+                    .foregroundStyle(Palette.textMuted)
             }
 
             Menu {
@@ -331,9 +320,7 @@ struct EventRow: View {
             Text("Es zählt dann nicht mehr in der Auswertung.")
         }
         .padding(12)
-        .background(Theme.card.opacity(0.85), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous)
-            .stroke(isPlaying ? event.kind.color : Theme.cardStroke, lineWidth: isPlaying ? 1.5 : 1))
+        .card(highlight: isPlaying ? event.kind.color : nil)
         .contentShape(RoundedRectangle(cornerRadius: 20))
         .onTapGesture { if event.clipURL != nil { onPlay() } }
         .accessibilityAddTraits(.isButton)

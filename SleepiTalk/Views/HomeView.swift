@@ -20,55 +20,48 @@ struct HomeView: View {
     @AppStorage("alarmMinutes") private var alarmMinutes = 7 * 60
     @State private var showMicPrimer = false
     @State private var alarmHint = false
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var path: [Route] = []
+    #if DEBUG
+    @State private var showGallery = false
+    #endif
 
-    private let presets = [0, 15, 30, 45, 60]
     private var sensitivity: Sensitivity { Sensitivity(rawValue: sensitivityRaw) ?? .medium }
 
     var body: some View {
         NavigationStack(path: $path) {
             ScrollView {
-                VStack(spacing: 22) {
-                    presetCards
-                    infoPills
-                    DelayDial(minutes: $delayMinutes, onStart: start)
-                        .padding(.horizontal, 8)
-                    alarmCard
-                    VStack(alignment: .leading, spacing: 10) {
-                        Label("Was war heute?", systemImage: "tag.fill")
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(Theme.accent)
+                VStack(alignment: .leading, spacing: 24) {
+                    promise
+                    settings
+                    VStack(alignment: .leading, spacing: 12) {
+                        SectionTitle("Was war heute?")
                         FactorPicker(selection: tonight)
                     }
-                    bottomPills
-                    Text("iPhone ans Ladegerät, Mikrofon Richtung Bett – der Bildschirm darf sich sperren.")
-                        .font(.footnote)
-                        .foregroundStyle(Theme.secondaryText.opacity(0.8))
-                        .multilineTextAlignment(.center)
-                        .padding(.horizontal)
+                    lastNight
+                    if typeSize.isAccessibilitySize { hint }
                 }
-                .padding(.horizontal, 18)
-                .padding(.bottom, 24)
+                .padding(.horizontal, 20)
+                .padding(.vertical, 12)
             }
             .scrollIndicators(.hidden)
-            .background(StarryBackground())
+            .safeAreaInset(edge: .bottom) { startBar }
+            .screenBackground()
             .navigationBarTitleDisplayMode(.inline)
-            .toolbarBackground(.hidden, for: .navigationBar)
             .toolbar {
-                ToolbarItem(placement: .principal) { Wordmark() }
                 ToolbarItem(placement: .topBarLeading) {
-                    Button("Verlauf", systemImage: "line.3.horizontal") { path.append(.history) }
+                    Text("SleepiTalk").font(.serif(.title2, .bold)).fixedSize()
                 }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Trends", systemImage: "chart.bar.xaxis") { path.append(.trends) }
-                }
-                #if DEBUG
-                ToolbarItem(placement: .topBarTrailing) {
+                .sharedBackgroundVisibility(.hidden)
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    #if DEBUG
                     Button("Demo", systemImage: "wand.and.stars") {
                         path.append(.night(DemoData.insertNight(into: context)))
                     }
+                    #endif
+                    Button("Trends", systemImage: "chart.bar.xaxis") { path.append(.trends) }
+                    Button("Verlauf", systemImage: "calendar") { path.append(.history) }
                 }
-                #endif
             }
             .navigationDestination(for: Route.self) { route in
                 switch route {
@@ -78,7 +71,7 @@ struct HomeView: View {
                 }
             }
         }
-        .tint(Theme.accent)
+        .tint(Palette.accent)
         .fullScreenCover(isPresented: .constant(recorder.phase != .idle)) {
             RecordingView()
         }
@@ -87,6 +80,9 @@ struct HomeView: View {
             path = [.night(night)]
             recorder.finishedNight = nil
         }
+        #if DEBUG
+        .sheet(isPresented: $showGallery) { DesignGallery() }
+        #endif
         .sheet(isPresented: $showMicPrimer) {
             MicPrimerView {
                 showMicPrimer = false
@@ -121,6 +117,9 @@ struct HomeView: View {
                 DemoData.insertHistory(into: context)
                 path = [.trends]
             }
+            if ProcessInfo.processInfo.arguments.contains("-trends") { path = [.trends] }
+            if ProcessInfo.processInfo.arguments.contains("-history") { path = [.history] }
+            if ProcessInfo.processInfo.arguments.contains("-gallery") { showGallery = true }
             if ProcessInfo.processInfo.arguments.contains("-autoStart") { start() }
             #endif
         }
@@ -128,99 +127,92 @@ struct HomeView: View {
 
     // MARK: - Sections
 
-    private var presetCards: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Label("Aufnahmeverzögerung", systemImage: "timer")
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(Theme.accent)
-            ScrollView(.horizontal) {
-                HStack(spacing: 12) {
-                    ForEach(presets, id: \.self) { m in
-                        let selected = delayMinutes == m
-                        Button {
-                            withAnimation(.snappy) { delayMinutes = m }
-                        } label: {
-                            VStack(alignment: .leading, spacing: 8) {
-                                Image(systemName: m == 0 ? "bolt.fill" : "moon.zzz.fill")
-                                    .font(.title3)
-                                    .foregroundStyle(selected ? Theme.accent : Theme.secondaryText)
-                                Text(m == 0 ? "Sofort" : "\(m) Min.")
-                                    .font(.system(.title3, design: .rounded, weight: .semibold))
-                                    .foregroundStyle(.white)
-                            }
-                            .padding(14)
-                            .frame(width: 104, height: 88, alignment: .leading)
-                            .themeCard(radius: 20, highlighted: selected)
-                        }
-                        .buttonStyle(.plain)
+    /// Says in one sentence what will happen tonight.
+    private var promise: some View {
+        TimelineView(.periodic(from: .now, by: 30)) { ctx in
+            let from = Fmt.time(ctx.date.addingTimeInterval(Double(delayMinutes) * 60))
+            let listen = delayMinutes == 0 ? "Ich höre dir sofort zu" : "Ich höre dir ab \(from) zu"
+            Text(alarmEnabled ? "\(listen) und wecke dich um \(Fmt.time(alarmTime.wrappedValue))." : "\(listen).")
+                .font(.serif(.title))
+                .foregroundStyle(Palette.onAccent)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(24)
+                .padding(.bottom, SpeechBubble.tail)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Palette.accent, in: SpeechBubble())
+        }
+    }
+
+    private var settings: some View {
+        VStack(spacing: 0) {
+            SettingRow(symbol: "hourglass", title: "Zeit zum Einschlafen") {
+                Picker("Zeit zum Einschlafen", selection: $delayMinutes) {
+                    ForEach(Array(stride(from: 0, through: 60, by: 5)), id: \.self) { m in
+                        Text(m == 0 ? "Keine" : "\(m) Min.").tag(m)
                     }
                 }
-                .padding(.vertical, 6)
-                .padding(.horizontal, 2)
+                .labelsHidden()
             }
-            .scrollIndicators(.hidden)
+            Divider().overlay(Palette.border)
+            SettingRow(symbol: "alarm", title: "Wecker") {
+                if alarmEnabled {
+                    DatePicker("Weckzeit", selection: alarmTime, displayedComponents: .hourAndMinute)
+                        .labelsHidden()
+                }
+                Toggle("Wecker", isOn: Binding(get: { alarmEnabled }, set: setAlarm)).labelsHidden()
+            }
+            Divider().overlay(Palette.border)
+            SettingRow(symbol: "ear", title: "Empfindlichkeit") {
+                Picker("Empfindlichkeit", selection: $sensitivityRaw) {
+                    ForEach(Sensitivity.allCases) { Text($0.title).tag($0.rawValue) }
+                }
+                .labelsHidden()
+            }
         }
-        .padding(.top, 8)
+        .card()
     }
 
-    private var infoPills: some View {
-        HStack(spacing: 12) {
-            TimelineView(.periodic(from: .now, by: 30)) { ctx in
-                PillLabel(icon: "bed.double.fill",
-                          caption: "Jetzt \(Fmt.time(ctx.date))",
-                          value: "ab \(Fmt.time(ctx.date.addingTimeInterval(Double(delayMinutes) * 60)))")
-            }
-            .pill()
-
-            Button {
-                let all = Sensitivity.allCases
-                let next = all[(all.firstIndex(of: sensitivity)! + 1) % all.count]
-                sensitivityRaw = next.rawValue
-            } label: {
-                PillLabel(icon: "ear.fill", caption: "Empfindlichkeit", value: sensitivity.title)
-                    .pill()
-            }
-            .buttonStyle(.plain)
-            .sensoryFeedback(.selection, trigger: sensitivityRaw)
-        }
-    }
-
-    private var bottomPills: some View {
-        HStack(spacing: 12) {
-            Button { path.append(.history) } label: {
-                PillLabel(icon: "moon.stars.fill", caption: "Verlauf",
-                          value: nights.count == 1 ? "1 Nacht" : "\(nights.count) Nächte")
-                    .pill()
+    @ViewBuilder
+    private var lastNight: some View {
+        if let night = nights.first {
+            let quote = night.sortedEvents.compactMap(\.transcript).last { !$0.isEmpty }
+            Button { path.append(.night(night)) } label: {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(quote == nil ? "Deine letzte Nacht" : "Das hast du zuletzt gesagt")
+                        .font(.subheadline).foregroundStyle(Palette.textMuted)
+                    if let quote {
+                        Text("„\(quote)“").font(.serif(.title3, .regular)).italic()
+                            .multilineTextAlignment(.leading).lineLimit(3)
+                    }
+                    HStack {
+                        KindCounts(night: night)
+                        Spacer()
+                        Text("Ansehen").font(.subheadline.weight(.semibold)).foregroundStyle(Palette.accent)
+                    }
+                }
+                .padding(16)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .card()
             }
             .buttonStyle(.plain)
-
-            Button {
-                if let last = nights.first { path.append(.night(last)) }
-            } label: {
-                PillLabel(icon: "waveform", caption: "Letzter Bericht",
-                          value: nights.first?.startedAt.formatted(.dateTime.weekday(.wide).day().month(.abbreviated)) ?? "–")
-                    .pill()
-            }
-            .buttonStyle(.plain)
-            .disabled(nights.isEmpty)
         }
     }
 
-    private var alarmCard: some View {
-        HStack(spacing: 12) {
-            Image(systemName: "alarm.fill").font(.title3)
-                .foregroundStyle(alarmEnabled ? Theme.accent : Theme.secondaryText)
-            Text("Wecker").font(.headline)
-            Spacer()
-            if alarmEnabled {
-                DatePicker("Weckzeit", selection: alarmTime, displayedComponents: .hourAndMinute)
-                    .labelsHidden()
-            }
-            Toggle("Wecker", isOn: Binding(get: { alarmEnabled }, set: setAlarm)).labelsHidden()
+    private var hint: some View {
+        Text("Ans Ladegerät, Mikrofon zum Bett. Der Bildschirm darf sich sperren.")
+            .font(.caption).foregroundStyle(Palette.textMuted)
+    }
+
+    private var startBar: some View {
+        VStack(spacing: 8) {
+            Button("Gute Nacht – aufnehmen", systemImage: "mic.fill", action: start)
+                .buttonStyle(PrimaryButtonStyle())
+            if !typeSize.isAccessibilitySize { hint.multilineTextAlignment(.center) }
         }
-        .padding(.horizontal, 18)
-        .padding(.vertical, 12)
-        .themeCard()
+        .padding(.horizontal, 20)
+        .padding(.top, 12)
+        .padding(.bottom, 4)
+        .background(Palette.bg.ignoresSafeArea())
     }
 
     private var alarmTime: Binding<Date> {
@@ -282,7 +274,7 @@ struct HistoryView: View {
         List {
             if nights.isEmpty {
                 Text("Noch keine Nächte aufgezeichnet.")
-                    .foregroundStyle(Theme.secondaryText)
+                    .foregroundStyle(Palette.textMuted)
                     .listRowBackground(Color.clear)
             }
             ForEach(nights) { night in
@@ -296,9 +288,8 @@ struct HistoryView: View {
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
-        .background(StarryBackground())
+        .screenBackground()
         .navigationTitle("Verlauf")
-        .toolbarBackground(.hidden, for: .navigationBar)
     }
 
     private func delete(at offsets: IndexSet) {
@@ -317,24 +308,35 @@ struct NightRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text(night.title).font(.headline).foregroundStyle(.white)
+                Text(night.title).font(.serif(.headline))
                 if let mood = night.mood { Text(mood.emoji).accessibilityLabel(mood.title) }
                 Spacer()
                 Text("\(Fmt.time(night.listeningFrom)) – \(night.endedAt.map(Fmt.time) ?? "…")")
-                    .font(.caption.monospacedDigit()).foregroundStyle(Theme.secondaryText)
+                    .font(.caption.monospacedDigit()).foregroundStyle(Palette.textMuted)
             }
-            HStack(spacing: 16) {
-                ForEach(EventKind.allCases) { kind in
-                    let n = night.events(of: kind).count
-                    Label("\(n)", systemImage: kind.symbol)
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(n > 0 ? kind.color : Theme.secondaryText.opacity(0.6))
-                }
+            HStack {
+                KindCounts(night: night)
                 Spacer()
-                Image(systemName: "chevron.right").font(.caption).foregroundStyle(Theme.secondaryText)
+                Image(systemName: "chevron.right").font(.caption).foregroundStyle(Palette.textMuted)
             }
         }
         .padding(16)
-        .themeCard()
+        .card()
+    }
+}
+
+struct KindCounts: View {
+    let night: Night
+
+    var body: some View {
+        HStack(spacing: 16) {
+            ForEach(EventKind.allCases) { kind in
+                let n = night.events(of: kind).count
+                Label("\(n)", systemImage: kind.symbol)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(n > 0 ? kind.color : Palette.textMuted)
+                    .accessibilityLabel("\(kind.title): \(n)")
+            }
+        }
     }
 }

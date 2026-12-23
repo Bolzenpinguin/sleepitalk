@@ -38,8 +38,7 @@ struct TrendsView: View {
             }
             .padding()
         }
-        .background(StarryBackground())
-        .toolbarBackground(.hidden, for: .navigationBar)
+        .screenBackground()
         .navigationTitle("Trends")
         .navigationBarTitleDisplayMode(.inline)
         .onChange(of: range) { offset = 0 }
@@ -81,21 +80,21 @@ struct TrendsView: View {
     private func tile(_ title: String, _ value: Double?, _ before: Double?, lowerIsBetter: Bool?,
                       format: (Double) -> String) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(title).font(.caption).foregroundStyle(Theme.secondaryText)
-            Text(value.map(format) ?? "–").font(.title2.bold()).lineLimit(1).minimumScaleFactor(0.7)
+            Text(title).font(.caption).foregroundStyle(Palette.textMuted)
+            Text(value.map(format) ?? "–").font(.serif(.title2)).lineLimit(1).minimumScaleFactor(0.7)
             if let value, let before {
                 // Compare what is shown, so equal numbers never get an arrow.
                 let same = format(value) == format(before)
                 let up = value > before
                 Label("vorher \(format(before))", systemImage: same ? "equal" : up ? "arrow.up.right" : "arrow.down.right")
                     .font(.caption2)
-                    .foregroundStyle(same || lowerIsBetter == nil ? Theme.secondaryText
-                                     : up == lowerIsBetter! ? .orange : .green)
+                    .foregroundStyle(same || lowerIsBetter == nil ? Palette.textMuted
+                                     : up == lowerIsBetter! ? Palette.warning : Palette.success)
             }
         }
         .padding()
         .frame(maxWidth: .infinity, minHeight: 96, alignment: .topLeading)
-        .themeCard(radius: 20)
+        .card()
     }
 
     // MARK: - Charts
@@ -104,7 +103,7 @@ struct TrendsView: View {
     private func charts(_ points: [NightPoint], _ interval: DateInterval?) -> some View {
         barCard("Schnarchanteil", points, interval, color: EventKind.snoring.color, unit: " %") { $0.snoreRatio * 100 }
         barCard("Reden pro Nacht", points, interval, color: EventKind.talking.color, unit: "×") { Double($0.talkCount) }
-        barCard("Aufnahmedauer", points, interval, color: Theme.accent, unit: " h") { $0.listened / 3600 }
+        barCard("Aufnahmedauer", points, interval, color: Palette.accent, unit: " h") { $0.listened / 3600 }
         if points.contains(where: { $0.level != nil }) {
             barCard("Geräuschpegel (0–100, nicht geeicht)", points.filter { $0.level != nil }, interval,
                     color: EventKind.coughing.color, unit: "") { $0.level ?? 0 }
@@ -113,10 +112,10 @@ struct TrendsView: View {
 
     private func barCard(_ title: String, _ points: [NightPoint], _ interval: DateInterval?, color: Color,
                          unit: String, value: @escaping (NightPoint) -> Double) -> some View {
-        card(title) {
+        section(title) {
             Chart(points) { p in
                 BarMark(x: .value("Nacht", p.day(cal), unit: .day), y: .value(title, value(p)))
-                    .foregroundStyle(color.gradient)
+                    .foregroundStyle(color)
                     .cornerRadius(4)
             }
             .chartYAxis {
@@ -131,16 +130,16 @@ struct TrendsView: View {
     }
 
     private func regularity(_ points: [NightPoint], _ now: TrendSummary, _ interval: DateInterval?) -> some View {
-        card("Regelmäßigkeit") {
+        section("Regelmäßigkeit") {
             Text(now.irregularity.map { "Start und Ende weichen im Schnitt \(Int($0.rounded())) Min. von deiner üblichen Zeit ab." }
                  ?? "Ab drei Nächten siehst du hier, wie regelmäßig deine Zeiten sind.")
-                .font(.footnote).foregroundStyle(Theme.secondaryText)
+                .font(.footnote).foregroundStyle(Palette.textMuted)
             Chart(points) { p in
                 // Negated so the evening is at the top and the morning below.
                 BarMark(x: .value("Nacht", p.day(cal), unit: .day),
                         yStart: .value("Start", -p.minutesFromNoon(p.bed, cal)),
                         yEnd: .value("Ende", -p.minutesFromNoon(p.wake, cal)))
-                    .foregroundStyle(Theme.accent.opacity(0.7))
+                    .foregroundStyle(Palette.accent)
                     .cornerRadius(6)
             }
             .chartYScale(domain: .automatic(includesZero: false))
@@ -171,12 +170,12 @@ struct TrendsView: View {
 
     private var factorCard: some View {
         let effects = FactorEffect.all(in: usable)
-        return card("Was hängt mit deinen Nächten zusammen?") {
+        return section("Was hängt mit deinen Nächten zusammen?") {
             if effects.isEmpty {
                 Text("Markiere abends oder morgens Faktoren. Der Vergleich erscheint ab \(FactorEffect.minimumNights) Nächten mit und \(FactorEffect.minimumNights) ohne einen Faktor.")
-                    .font(.footnote).foregroundStyle(Theme.secondaryText)
+                    .font(.footnote).foregroundStyle(Palette.textMuted)
             } else {
-                Text("Alle Nächte, jeweils mit und ohne Faktor").font(.caption).foregroundStyle(Theme.secondaryText)
+                Text("Alle Nächte, jeweils mit und ohne Faktor").font(.caption).foregroundStyle(Palette.textMuted)
                 ForEach(effects) { e in
                     VStack(alignment: .leading, spacing: 6) {
                         Label(e.factor.title, systemImage: e.factor.symbol).font(.headline)
@@ -186,14 +185,14 @@ struct TrendsView: View {
                     .padding(.vertical, 4)
                 }
                 Text("Das zeigt einen Zusammenhang, keine Ursache.")
-                    .font(.caption).foregroundStyle(Theme.secondaryText)
+                    .font(.caption).foregroundStyle(Palette.textMuted)
             }
         }
     }
 
     private func effectRow(_ title: String, _ snore: Double, _ talks: Double) -> some View {
         HStack {
-            Text(title).foregroundStyle(Theme.secondaryText)
+            Text(title).foregroundStyle(Palette.textMuted)
             Spacer()
             Label(Fmt.percent(snore), systemImage: EventKind.snoring.symbol).foregroundStyle(EventKind.snoring.color)
             Label(talks.formatted(.number.precision(.fractionLength(1))) + "×", systemImage: EventKind.talking.symbol)
@@ -203,14 +202,14 @@ struct TrendsView: View {
         .font(.subheadline.monospacedDigit())
     }
 
-    private func card<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
+    private func section<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.accent)
+            SectionTitle(title)
             content()
         }
         .padding()
         .frame(maxWidth: .infinity, alignment: .leading)
-        .themeCard()
+        .card()
     }
 }
 

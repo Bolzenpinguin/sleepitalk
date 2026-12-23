@@ -10,7 +10,8 @@ struct SleepiTalkApp: App {
             HomeView()
                 .environment(recorder)
                 .preferredColorScheme(.dark)
-                .tint(.indigo)
+                .tint(Palette.accent)
+                .foregroundStyle(Palette.text)
         }
         .modelContainer(for: [Night.self, SoundEvent.self])
     }

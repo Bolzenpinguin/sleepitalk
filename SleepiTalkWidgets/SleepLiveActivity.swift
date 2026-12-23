@@ -17,22 +17,22 @@ struct SnoozeLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: AlarmAttributes<WakeAlarmMetadata>.self) { context in
             HStack {
-                Label("Schlummern", systemImage: "zzz").font(.headline).foregroundStyle(.white)
+                Label("Schlummern", systemImage: "zzz").font(.headline).foregroundStyle(Palette.text)
                 Spacer()
                 SnoozeCountdown(state: context.state).font(.title2.weight(.semibold))
             }
             .padding(16)
-            .activityBackgroundTint(LivePalette.background.opacity(0.92))
+            .activityBackgroundTint(Palette.bg)
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) { Label("Schlummern", systemImage: "zzz") }
                 DynamicIslandExpandedRegion(.trailing) { SnoozeCountdown(state: context.state) }
             } compactLeading: {
-                Image(systemName: "zzz").foregroundStyle(LivePalette.accent)
+                Image(systemName: "zzz").foregroundStyle(Palette.accent)
             } compactTrailing: {
                 SnoozeCountdown(state: context.state).frame(maxWidth: 44)
             } minimal: {
-                Image(systemName: "zzz").foregroundStyle(LivePalette.accent)
+                Image(systemName: "zzz").foregroundStyle(Palette.accent)
             }
         }
     }
@@ -46,7 +46,7 @@ private struct SnoozeCountdown: View {
             Text(timerInterval: Date()...max(Date(), c.fireDate), countsDown: true)
                 .monospacedDigit()
                 .multilineTextAlignment(.trailing)
-                .foregroundStyle(LivePalette.accent)
+                .foregroundStyle(Palette.accent)
         }
     }
 }
@@ -55,15 +55,15 @@ struct SleepLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: SleepActivityAttributes.self) { context in
             LockScreenView(state: context.state)
-                .activityBackgroundTint(LivePalette.background.opacity(0.92))
-                .activitySystemActionForegroundColor(LivePalette.accent)
+                .activityBackgroundTint(Palette.bg)
+                .activitySystemActionForegroundColor(Palette.accent)
         } dynamicIsland: { context in
             let s = context.state
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
                     Image(systemName: s.isListening ? "waveform" : "moon.zzz.fill")
                         .font(.title2)
-                        .foregroundStyle(LivePalette.accent)
+                        .foregroundStyle(Palette.accent)
                         .padding(.leading, 6)
                 }
                 DynamicIslandExpandedRegion(.center) {
@@ -75,7 +75,7 @@ struct SleepLiveActivity: Widget {
                             .monospacedDigit()
                             .font(.headline)
                             .frame(maxWidth: 70)
-                            .foregroundStyle(LivePalette.accent)
+                            .foregroundStyle(Palette.accent)
                     }
                 }
                 DynamicIslandExpandedRegion(.bottom) {
@@ -88,23 +88,23 @@ struct SleepLiveActivity: Widget {
                 }
             } compactLeading: {
                 Image(systemName: s.isListening ? "waveform" : "moon.zzz.fill")
-                    .foregroundStyle(LivePalette.accent)
+                    .foregroundStyle(Palette.accent)
             } compactTrailing: {
                 if s.isListening {
                     Text("\(s.talking + s.snoring + s.coughing)")
                         .monospacedDigit()
-                        .foregroundStyle(LivePalette.accent)
+                        .foregroundStyle(Palette.accent)
                 } else {
                     Text(timerInterval: Date()...max(Date(), s.listenFrom), countsDown: true)
                         .monospacedDigit()
                         .frame(maxWidth: 44)
-                        .foregroundStyle(LivePalette.accent)
+                        .foregroundStyle(Palette.accent)
                 }
             } minimal: {
                 Image(systemName: s.isListening ? "waveform" : "moon.zzz.fill")
-                    .foregroundStyle(LivePalette.accent)
+                    .foregroundStyle(Palette.accent)
             }
-            .keylineTint(LivePalette.accent)
+            .keylineTint(Palette.accent)
         }
     }
 }
@@ -117,16 +117,17 @@ private struct LockScreenView: View {
             HStack(alignment: .center, spacing: 12) {
                 Image(systemName: state.isListening ? "waveform" : "moon.zzz.fill")
                     .font(.title2)
-                    .foregroundStyle(LivePalette.accent)
+                    .foregroundStyle(Palette.accent)
                     .frame(width: 44, height: 44)
-                    .background(LivePalette.accent.opacity(0.15), in: Circle())
+                    .background(Palette.surfaceRaised, in: Circle())
 
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("\(Text("sleepi").foregroundStyle(.white))\(Text("talk").foregroundStyle(LivePalette.accent))")
-                        .font(.system(.caption, design: .rounded, weight: .semibold))
+                    Text("SleepiTalk")
+                        .font(.system(.caption, design: .serif, weight: .bold))
+                        .foregroundStyle(Palette.textMuted)
                     StatusText(state: state)
                         .font(.headline)
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Palette.text)
                 }
                 Spacer()
                 if !state.isProcessing { StopButton() }
@@ -160,9 +161,9 @@ private struct Counts: View {
 
     var body: some View {
         HStack(spacing: 14) {
-            item("bubble.left.and.text.bubble.right.fill", state.talking, LivePalette.talking)
-            item("zzz", state.snoring, LivePalette.snoring)
-            item("lungs.fill", state.coughing, LivePalette.coughing)
+            item("bubble.left.and.text.bubble.right.fill", state.talking, Palette.talking)
+            item("zzz", state.snoring, Palette.snoring)
+            item("lungs.fill", state.coughing, Palette.coughing)
         }
         .font(.subheadline.weight(.semibold))
     }
@@ -170,7 +171,7 @@ private struct Counts: View {
     private func item(_ icon: String, _ n: Int, _ color: Color) -> some View {
         HStack(spacing: 5) {
             Image(systemName: icon).foregroundStyle(color)
-            Text("\(n)").monospacedDigit().foregroundStyle(.white)
+            Text("\(n)").monospacedDigit().foregroundStyle(Palette.text)
         }
     }
 }
@@ -181,7 +182,9 @@ private struct StopButton: View {
             Label("Beenden", systemImage: "sun.horizon.fill")
                 .font(.caption.weight(.semibold))
         }
-        .tint(LivePalette.accent)
+        .buttonStyle(.borderedProminent)
+        .tint(Palette.accent)
+        .foregroundStyle(Palette.onAccent)
         .buttonBorderShape(.capsule)
     }
 }

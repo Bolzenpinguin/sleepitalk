@@ -18,3 +18,7 @@ iOS-App (iOS 26+), die nachts Reden, Schnarchen und Husten erkennt, kurze Clips 
 Icon neu erzeugen: `swift tools/render_icon.swift SleepiTalk/Assets.xcassets/AppIcon.appiconset && swift tools/strip_alpha.swift SleepiTalk/Assets.xcassets/AppIcon.appiconset/AppIcon.png`
 
 Debug: Startargument `-demoNight` (oder Zauberstab-Button) erzeugt eine Demo-Nacht, `-demoHistory` fünf Wochen für die Trends.
+
+## Design
+
+Farben und Bausteine: `design/tokens.json` und `design/components.md`. Nach einer Farbänderung `python3 tools/generate_palette.py` ausführen. Debug: `-gallery` zeigt alle Bausteine.

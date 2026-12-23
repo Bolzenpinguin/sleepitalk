@@ -1,47 +1,155 @@
 import SwiftUI
 
-enum Theme {
-    static let accent = Color(red: 0.18, green: 0.83, blue: 0.81)          // teal
-    static let bgTop = Color(red: 0.04, green: 0.08, blue: 0.15)
-    static let bgBottom = Color(red: 0.11, green: 0.29, blue: 0.53)
-    static let card = Color(red: 0.06, green: 0.13, blue: 0.24)
-    static let cardStroke = Color.white.opacity(0.08)
-    static let secondaryText = Color(red: 0.56, green: 0.70, blue: 0.85)
-    static let dialOuter = Color(red: 0.07, green: 0.16, blue: 0.29)
-    static let dialInner = Color(red: 0.09, green: 0.20, blue: 0.35)
-}
+// Colours live in Shared/Palette.swift, generated from design/tokens.json.
+// The specs for these building blocks are in design/components.md.
 
-/// Night-sky gradient with deterministic little stars.
-struct StarryBackground: View {
-    var dimmed = false
-
-    var body: some View {
-        ZStack {
-            LinearGradient(colors: dimmed ? [.black, Theme.bgTop] : [Theme.bgTop, Theme.bgBottom],
-                           startPoint: .top, endPoint: .bottom)
-            Canvas { ctx, size in
-                var rng = SeededRandom(seed: 42)
-                for _ in 0..<70 {
-                    let p = CGPoint(x: rng.next() * size.width, y: rng.next() * size.height)
-                    let r = 0.6 + rng.next() * 1.2
-                    ctx.fill(Path(ellipseIn: CGRect(x: p.x, y: p.y, width: r, height: r)),
-                             with: .color(.white.opacity(0.25 + rng.next() * 0.45)))
-                }
-                for _ in 0..<9 {
-                    let p = CGPoint(x: rng.next() * size.width, y: rng.next() * size.height)
-                    let l = 4 + rng.next() * 5
-                    var path = Path()
-                    path.move(to: CGPoint(x: p.x - l, y: p.y)); path.addLine(to: CGPoint(x: p.x + l, y: p.y))
-                    path.move(to: CGPoint(x: p.x, y: p.y - l)); path.addLine(to: CGPoint(x: p.x, y: p.y + l))
-                    ctx.stroke(path, with: .color(Theme.secondaryText.opacity(0.55)), lineWidth: 1)
-                }
-            }
-            .opacity(dimmed ? 0.5 : 1)
-        }
-        .ignoresSafeArea()
+extension Font {
+    /// Serif for headlines, the clock and quotes; everything else uses the system font.
+    static func serif(_ style: TextStyle, _ weight: Weight = .semibold) -> Font {
+        .system(style, design: .serif, weight: weight)
     }
 }
 
+extension View {
+    func card(highlight: Color? = nil) -> some View {
+        background(Palette.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .stroke(highlight ?? Palette.border, lineWidth: highlight == nil ? 1 : 2))
+    }
+
+    func screenBackground() -> some View {
+        background(Palette.bg.ignoresSafeArea())
+            .toolbarBackground(.hidden, for: .navigationBar)
+    }
+}
+
+struct SectionTitle: View {
+    let text: String
+    init(_ text: String) { self.text = text }
+
+    var body: some View {
+        Text(text).font(.serif(.title3)).foregroundStyle(Palette.text).accessibilityAddTraits(.isHeader)
+    }
+}
+
+struct Chip: View {
+    let title: String
+    var symbol: String?
+    let selected: Bool
+    var color = Palette.accent
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 6) {
+                if let symbol { Image(systemName: symbol).font(.footnote) }
+                Text(title)
+            }
+            .font(.subheadline.weight(.medium))
+            .padding(.horizontal, 14)
+            .frame(minHeight: 44)
+            .background(selected ? color : Palette.surfaceRaised, in: Capsule())
+            .foregroundStyle(selected ? Palette.onAccent : Palette.text)
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}
+
+/// Full-width main action.
+struct PrimaryButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.headline)
+            .foregroundStyle(isEnabled ? Palette.onAccent : Palette.textMuted)
+            .frame(maxWidth: .infinity, minHeight: 56)
+            .background(isEnabled ? Palette.accent : Palette.surfaceRaised, in: Capsule())
+            .opacity(configuration.isPressed ? 0.8 : 1)
+    }
+}
+
+/// The speech bubble from the app icon, tail at the bottom left.
+struct SpeechBubble: Shape {
+    var radius: CGFloat = 28
+    static let tail: CGFloat = 20
+
+    func path(in r: CGRect) -> Path {
+        let body = CGRect(x: r.minX, y: r.minY, width: r.width, height: r.height - Self.tail)
+        let bubble = Path(roundedRect: body, cornerRadius: min(radius, body.height / 2), style: .continuous)
+        var tail = Path()
+        let x = r.minX + min(radius, body.height / 2) + 8
+        tail.move(to: CGPoint(x: x, y: body.maxY - 2))
+        tail.addLine(to: CGPoint(x: x - 10, y: r.maxY))
+        tail.addLine(to: CGPoint(x: x + 28, y: body.maxY - 2))
+        tail.closeSubpath()
+        return bubble.union(tail)
+    }
+}
+
+/// Lays chips out in as many rows as needed.
+struct FlowLayout: Layout {
+    var spacing: CGFloat = 8
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let rows = arrange(subviews, width: proposal.width ?? .infinity)
+        return CGSize(width: proposal.width ?? rows.width, height: rows.height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        for (view, point) in zip(subviews, arrange(subviews, width: bounds.width).points) {
+            view.place(at: CGPoint(x: bounds.minX + point.x, y: bounds.minY + point.y),
+                       proposal: ProposedViewSize(width: bounds.width, height: nil))
+        }
+    }
+
+    private func arrange(_ subviews: Subviews, width: CGFloat) -> (points: [CGPoint], width: CGFloat, height: CGFloat) {
+        var points: [CGPoint] = [], x: CGFloat = 0, y: CGFloat = 0, rowHeight: CGFloat = 0, maxX: CGFloat = 0
+        for view in subviews {
+            let size = view.sizeThatFits(ProposedViewSize(width: width, height: nil))
+            if x > 0, x + size.width > width {
+                x = 0
+                y += rowHeight + spacing
+                rowHeight = 0
+            }
+            points.append(CGPoint(x: x, y: y))
+            x += size.width + spacing
+            maxX = max(maxX, x - spacing)
+            rowHeight = max(rowHeight, size.height)
+        }
+        return (points, maxX, y + rowHeight)
+    }
+}
+
+struct SettingRow<Control: View>: View {
+    let symbol: String
+    let title: String
+    @ViewBuilder let control: Control
+
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        // At accessibility text sizes the control moves below the title.
+        let large = typeSize.isAccessibilitySize
+        let layout = large ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 12))
+        layout {
+            HStack(spacing: 12) {
+                Image(systemName: symbol).foregroundStyle(Palette.textMuted).frame(minWidth: 28)
+                Text(title)
+            }
+            if !large { Spacer(minLength: 8) }
+            HStack(spacing: 12) { control }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, large ? 12 : 0)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(minHeight: 56)
+    }
+}
+
+/// Deterministic random numbers for demo data.
 struct SeededRandom {
     private var state: UInt64
     init(seed: UInt64) { state = seed }
@@ -51,51 +159,33 @@ struct SeededRandom {
     }
 }
 
-extension View {
-    func themeCard(radius: CGFloat = 22, highlighted: Bool = false) -> some View {
-        background(Theme.card.opacity(0.85), in: RoundedRectangle(cornerRadius: radius, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: radius, style: .continuous)
-                    .stroke(highlighted ? Theme.accent : Theme.cardStroke, lineWidth: highlighted ? 2 : 1)
-            )
-            .shadow(color: highlighted ? Theme.accent.opacity(0.35) : .clear, radius: 12)
-    }
-
-    func pill() -> some View {
-        padding(.horizontal, 18)
-            .padding(.vertical, 12)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Theme.card.opacity(0.85), in: Capsule())
-            .overlay(Capsule().stroke(Theme.cardStroke, lineWidth: 1))
-    }
-}
-
-struct Wordmark: View {
-    var body: some View {
-        Text("\(Text("sleepi").foregroundStyle(.white))\(Text("talk").foregroundStyle(Theme.accent))")
-            .font(.system(size: 26, weight: .medium, design: .rounded))
-            .tracking(2)
-    }
-}
-
-/// A small two-line label used inside pills: caption on top, value below.
-struct PillLabel: View {
-    let icon: String
-    let caption: String
-    let value: String
+#if DEBUG
+/// All building blocks on one screen. Launch argument: -gallery
+struct DesignGallery: View {
+    @State private var on = true
 
     var body: some View {
-        HStack(spacing: 12) {
-            Image(systemName: icon)
-                .font(.title3)
-                .foregroundStyle(Theme.secondaryText)
-                .frame(width: 28)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(caption).font(.caption.weight(.medium)).foregroundStyle(Theme.secondaryText)
-                    .lineLimit(1).minimumScaleFactor(0.8)
-                Text(value).font(.headline).foregroundStyle(.white).lineLimit(1)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                Text("Bausteine").font(.serif(.largeTitle))
+                Text("Sprechblase").font(.serif(.title2)).foregroundStyle(Palette.onAccent)
+                    .padding(20).padding(.bottom, SpeechBubble.tail)
+                    .background(Palette.accent, in: SpeechBubble())
+                FlowLayout {
+                    Chip(title: "Aus", symbol: "cup.and.saucer.fill", selected: false) {}
+                    Chip(title: "An", symbol: "cup.and.saucer.fill", selected: true) {}
+                    ForEach(EventKind.allCases) { Chip(title: $0.title, symbol: $0.symbol, selected: true, color: $0.color) {} }
+                }
+                Button("Hauptaktion") {}.buttonStyle(PrimaryButtonStyle())
+                Button("Deaktiviert") {}.buttonStyle(PrimaryButtonStyle()).disabled(true)
+                SettingRow(symbol: "alarm", title: "Einstellung") { Toggle("", isOn: $on).labelsHidden() }.card()
+                SectionTitle("Abschnitt").padding().frame(maxWidth: .infinity, alignment: .leading)
+                    .card(highlight: Palette.talking)
+                HStack { ForEach(EventKind.allCases) { StatTile(kind: $0, value: "3", unit: "×") } }
             }
-            Spacer(minLength: 0)
+            .padding()
         }
+        .screenBackground()
     }
 }
+#endif

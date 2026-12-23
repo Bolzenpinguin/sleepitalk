@@ -32,7 +32,7 @@ enum WakeAlarm {
         }
         let attributes = AlarmAttributes<WakeAlarmMetadata>(
             presentation: .init(alert: alert, countdown: .init(title: "Schlummern")),
-            tintColor: LivePalette.accent)
+            tintColor: Palette.accent)
         let id = UUID()
         _ = try await AlarmManager.shared.schedule(id: id, configuration: .init(
             countdownDuration: .init(preAlert: nil, postAlert: TimeInterval(snoozeMinutes * 60)),

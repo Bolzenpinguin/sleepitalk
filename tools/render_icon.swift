@@ -5,13 +5,14 @@ import SwiftUI
 
 struct Bubble: Shape {
     func path(in r: CGRect) -> Path {
-        var p = Path(roundedRect: CGRect(x: r.minX, y: r.minY, width: r.width, height: r.height * 0.8),
+        let body = Path(roundedRect: CGRect(x: r.minX, y: r.minY, width: r.width, height: r.height * 0.8),
                      cornerRadius: r.height * 0.28)
+        var p = Path()
         p.move(to: CGPoint(x: r.minX + r.width * 0.22, y: r.minY + r.height * 0.75))
         p.addLine(to: CGPoint(x: r.minX + r.width * 0.12, y: r.maxY))
         p.addLine(to: CGPoint(x: r.minX + r.width * 0.42, y: r.minY + r.height * 0.75))
         p.closeSubpath()
-        return p
+        return body.union(p)
     }
 }
 
